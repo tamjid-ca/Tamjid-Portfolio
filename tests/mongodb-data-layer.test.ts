@@ -1,3 +1,6 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import mongoose from 'mongoose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as postContactRoute } from '@/app/api/public/contact/route';
@@ -7,6 +10,7 @@ import {
   disconnectFromDatabase,
   getDatabaseStatus,
 } from '@/lib/mongodb/connection';
+import { loadEnvFiles } from '@/lib/mongodb/load-env';
 import { escapeRegex, stripMongoOperators } from '@/lib/security/sanitize';
 import {
   blogPostInputSchema,
@@ -314,6 +318,34 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
         value: 0,
         configurable: true,
       });
+    });
+
+    it('loads .env.local and .env variables via loadEnvFiles for standalone CLI scripts', () => {
+      const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tamjid-env-'));
+      fs.writeFileSync(
+        path.join(tempDir, '.env'),
+        '# Comment\nSEED_TEST_URI="mongodb://127.0.0.1:27017/from-env"\nSEED_OVERRIDE=base\n',
+        'utf8'
+      );
+      fs.writeFileSync(
+        path.join(tempDir, '.env.local'),
+        'export SEED_OVERRIDE=local\n',
+        'utf8'
+      );
+
+      delete process.env.SEED_TEST_URI;
+      delete process.env.SEED_OVERRIDE;
+
+      loadEnvFiles(tempDir);
+
+      expect(process.env.SEED_TEST_URI).toBe(
+        'mongodb://127.0.0.1:27017/from-env'
+      );
+      expect(process.env.SEED_OVERRIDE).toBe('local');
+
+      delete process.env.SEED_TEST_URI;
+      delete process.env.SEED_OVERRIDE;
+      fs.rmSync(tempDir, { recursive: true, force: true });
     });
   });
 

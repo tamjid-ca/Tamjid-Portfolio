@@ -11,7 +11,7 @@
   - **Backend & Data:** Next.js Route Handlers & Server Actions, MongoDB, Mongoose 8.x, Zod 3.24 validation, salted `crypto.scrypt` password hashing, signed `HttpOnly` session cookies (`AdminSession` store).
   - **Media:** Cloudinary server-signed uploads, responsive URL transformations, reference-checked deletion (`MediaAsset` store).
   - **Testing:** Vitest 3.2, React Testing Library, JSDOM, Headless Chrome visual regression.
-- **Current Implementation Status:** **Phase 11 Completed — Production Readiness Finalized** (All Phases 0–11 completed, verified with `56/56` passing tests across `10` test files, `0` TypeScript errors, `0` ESLint issues, clean production build, comprehensive `README.md` and `docs/*` suite, and verified commits on branch `version2`).
+- **Current Implementation Status:** **Phase 11 Completed — Production Readiness Finalized** (All Phases 0–11 completed, verified with `57/57` passing tests across `10` test files, `0` TypeScript errors, `0` ESLint issues, clean production build, `.env` auto-loading in `npm run seed`, comprehensive `README.md` and `docs/*` suite, and verified commits on branch `version2`).
 
 ---
 
@@ -100,9 +100,9 @@
 
 ## 7. Testing
 - **Phase 11 Final Verification Executed:**
-  - **Unit, Component, Integration & Regression Tests (`npm test`):** `10` test files passed, `56/56` tests passed:
+  - **Unit, Component, Integration & Regression Tests (`npm test`):** `10` test files passed, `57/57` tests passed:
     - `tests/portfolio-foundation.test.tsx` (`7/7` passed)
-    - `tests/mongodb-data-layer.test.ts` (`12/12` passed)
+    - `tests/mongodb-data-layer.test.ts` (`13/13` passed)
     - `tests/dynamic-public-portfolio.test.tsx` (`4/4` passed)
     - `tests/cloudinary-media.test.ts` (`5/5` passed)
     - `tests/admin-auth.test.ts` (`5/5` passed)

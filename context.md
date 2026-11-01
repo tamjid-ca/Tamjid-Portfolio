@@ -11,7 +11,7 @@
   - **Backend & Data:** Next.js Route Handlers & Server Actions, MongoDB, Mongoose 8.x, Zod 3.24 validation, salted `crypto.scrypt` password hashing, signed `HttpOnly` session cookies (`AdminSession` store).
   - **Media:** Cloudinary server-signed uploads, responsive URL transformations, reference-checked deletion (`MediaAsset` store).
   - **Testing:** Vitest 3.2, React Testing Library, JSDOM, Headless Chrome visual regression.
-- **Current Implementation Status:** **Phase 11 Completed — Production Readiness Finalized** (All Phases 0–11 completed, verified with `57/57` passing tests across `10` test files, `0` TypeScript errors, `0` ESLint issues, clean production build, `.env` auto-loading in `npm run seed`, comprehensive `README.md` and `docs/*` suite, and verified commits on branch `version2`).
+- **Current Implementation Status:** **Phase 11 Completed — Production Readiness Finalized & Admin CMS Enhanced with shadcn/ui** (All Phases 0–11 completed, verified with `57/57` passing tests across `10` test files, `0` TypeScript errors, `0` ESLint issues, clean production build, modern responsive shadcn/ui components in `/admin` with desktop sidebar + mobile Sheet drawer, `.env` auto-loading in `npm run seed`, comprehensive `README.md` and `docs/*` suite, and verified commits on branch `version2`).
 
 ---
 
@@ -56,6 +56,7 @@
 - **Decision 8 — Strict CSS & Bundle Isolation for `/admin`:** Placed all Admin CMS styling inside `src/app/admin/admin.css` scoped under `.admin-cms-root` and `.admin-*` class names so the public portfolio stylesheet (`src/app/globals.css`) and public bundle remain completely untouched.
 - **Decision 9 — Zero-Dependency Custom Property Theme System with Inline FOUC Script:** Implemented Dark/Light theming via `[data-theme]` CSS custom property overrides in `src/app/globals.css` paired with `buildThemeInitScript()` in `src/app/layout.tsx`.
 - **Decision 10 — Direct Three.js WebGL Scene Lazy-Loaded via `next/dynamic` (`ssr: false`):** Used `three` directly with `next/dynamic` (`ssr: false`) rather than bundling heavy R3F reconcilers into the React 19 tree, keeping initial First Load JS at `111 kB` while providing full GPU lifecycle control and zero layout shift (`CLS = 0`).
+- **Decision 11 — shadcn/ui Component Architecture in Admin CMS:** Replaced generic inputs and panels in `/admin` with accessible Radix UI primitives and shadcn/ui components (`Button`, `Sheet`, `Card`, `Input`, `Textarea`, `Label`, `Select`, `AlertDialog`, `Badge`, `Alert`), providing a responsive layout (sticky desktop sidebar + slide-over mobile Sheet drawer) while preserving complete CSS token fidelity with the project's Dark (default) and Light theme custom properties.
 
 ---
 

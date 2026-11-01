@@ -1,320 +1,210 @@
+/*-----------------------------------*\
+  #ADMIN CMS STYLESHEET (shadcn/ui + Tailwind v4)
+  Loaded only by `src/app/admin/layout.tsx` — never part of the public bundle.
+  Tailwind preflight is intentionally omitted so the public `globals.css`
+  reset stays the single source of truth. All shadcn color tokens map onto
+  the original portfolio custom properties, so the CMS automatically follows
+  the Dark (default) and Light `[data-theme]` palettes.
+\*-----------------------------------*/
+
+@import 'tailwindcss/theme.css' layer(theme);
+
+@source './';
+@source '../../components/admin';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --font-sans: var(--ff-poppins);
+
+  --color-background: var(--smoky-black);
+  --color-foreground: var(--white-2);
+  --color-card: var(--eerie-black-2);
+  --color-card-foreground: var(--white-2);
+  --color-popover: var(--eerie-black-1);
+  --color-popover-foreground: var(--white-2);
+  --color-primary: var(--orange-yellow-crayola);
+  --color-primary-foreground: var(--smoky-black);
+  --color-secondary: var(--onyx);
+  --color-secondary-foreground: var(--white-2);
+  --color-muted: var(--onyx);
+  --color-muted-foreground: var(--light-gray-70);
+  --color-accent: var(--onyx);
+  --color-accent-foreground: var(--white-1);
+  --color-destructive: var(--bittersweet-shimmer);
+  --color-border: var(--jet);
+  --color-input: var(--jet);
+  --color-ring: var(--orange-yellow-crayola);
+  --color-sidebar: var(--eerie-black-1);
+  --color-gold-muted: var(--vegas-gold);
+  --color-light-gray: var(--light-gray);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+
+  --shadow-portfolio-1: var(--shadow-1);
+  --shadow-portfolio-2: var(--shadow-2);
+  --shadow-portfolio-3: var(--shadow-3);
+}
+
+/*-----------------------------------*\
+  #SCOPED BASE
+  Neutralizes public reset rules (e.g. `span { display: block }`) inside the
+  admin root and inside Radix portals (tagged with `.admin-ui`). Declared
+  before the utilities so equal-specificity utilities still win.
+\*-----------------------------------*/
+
+.admin-cms-root,
+.admin-ui {
+  font-family: var(--ff-poppins);
+  color: var(--white-2);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
 .admin-cms-root {
   min-height: 100vh;
-  background-color: #0f1012;
-  color: #f4f4f6;
-  font-family: var(--ff-poppins, 'Poppins', sans-serif);
-  line-height: 1.5;
+  background: var(--smoky-black);
 }
 
-.admin-login-wrapper {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
+:is(.admin-cms-root, .admin-ui) :where(*, ::before, ::after) {
+  border-color: var(--jet);
 }
 
-.admin-login-card {
-  width: 100%;
-  max-width: 440px;
-  background: #1a1b1f;
-  border: 1px solid #2e3038;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+:is(.admin-cms-root, .admin-ui) :where(span, a, time) {
+  display: revert;
 }
 
-.admin-login-title {
-  font-size: 24px;
-  font-weight: 600;
-  color: #ffffff;
-  margin-bottom: 6px;
+:is(.admin-cms-root, .admin-ui) :where(img) {
+  max-width: 100%;
 }
 
-.admin-login-subtitle {
-  font-size: 14px;
-  color: #a0a3b1;
-  margin-bottom: 24px;
+:is(.admin-cms-root, .admin-ui) :where(input, textarea, select)::placeholder {
+  color: var(--light-gray-70);
+  opacity: 0.7;
 }
 
-.admin-shell {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  min-height: 100vh;
+/* Public `main` sizing rules (margins, min-width, flex at >=1250px) must not leak into the CMS. */
+.admin-cms-root main.admin-main {
+  margin: 0;
+  min-width: 0;
+  max-width: none;
+  display: block;
 }
 
-@media (max-width: 900px) {
-  .admin-shell {
-    grid-template-columns: 1fr;
+/* Original portfolio gradient-border card (`--border-gradient-onyx` + `::before`). */
+.admin-gradient-card {
+  position: relative;
+  isolation: isolate;
+  background: var(--border-gradient-onyx);
+  box-shadow: var(--shadow-2);
+}
+
+.admin-gradient-card::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  background: var(--bg-gradient-jet);
+  border-radius: inherit;
+  z-index: -1;
+}
+
+/* Original portfolio `.icon-box` treatment for stat / nav icons. */
+.admin-icon-box {
+  position: relative;
+  isolation: isolate;
+  background: var(--border-gradient-onyx);
+  color: var(--orange-yellow-crayola);
+  box-shadow: var(--shadow-1);
+}
+
+.admin-icon-box::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  background: var(--eerie-black-1);
+  border-radius: inherit;
+  z-index: -1;
+}
+
+.admin-text-gradient {
+  background: var(--text-gradient-yellow);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.admin-title-underline {
+  position: relative;
+  padding-bottom: 7px;
+}
+
+.admin-title-underline::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 30px;
+  height: 3px;
+  background: var(--text-gradient-yellow);
+  border-radius: 3px;
+}
+
+.admin-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.admin-scrollbar::-webkit-scrollbar-track {
+  background: var(--onyx);
+  border-radius: 5px;
+}
+
+.admin-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--orange-yellow-crayola);
+  border-radius: 5px;
+}
+
+@keyframes admin-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes admin-slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes admin-zoom-in {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.admin-anim-fade[data-state='open'] {
+  animation: admin-fade-in 0.2s ease;
+}
+
+.admin-anim-sheet-left[data-state='open'] {
+  animation: admin-slide-in-left 0.25s ease;
+}
+
+.admin-anim-dialog[data-state='open'] {
+  animation: admin-zoom-in 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-anim-fade[data-state='open'],
+  .admin-anim-sheet-left[data-state='open'],
+  .admin-anim-dialog[data-state='open'] {
+    animation: none;
   }
 }
 
-.admin-sidebar {
-  background: #16171b;
-  border-right: 1px solid #292b33;
-  padding: 24px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+/*-----------------------------------*\
+  #UTILITIES (unlayered so they override the unlayered public reset)
+\*-----------------------------------*/
 
-.admin-brand {
-  padding: 8px 12px 16px;
-  border-bottom: 1px solid #292b33;
-  margin-bottom: 8px;
-}
-
-.admin-brand-title {
-  font-size: 17px;
-  font-weight: 600;
-  color: #ffdb70;
-}
-
-.admin-brand-sub {
-  font-size: 12px;
-  color: #9ca3af;
-}
-
-.admin-nav-btn {
-  width: 100%;
-  text-align: left;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 500;
-  color: #cfd2dc;
-  background: transparent;
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.admin-nav-btn:hover {
-  background: #22242b;
-  color: #ffffff;
-}
-
-.admin-nav-btn.active {
-  background: rgba(255, 219, 112, 0.12);
-  color: #ffdb70;
-  border-color: rgba(255, 219, 112, 0.35);
-}
-
-.admin-main {
-  padding: 28px 32px;
-  max-width: 1280px;
-  width: 100%;
-}
-
-.admin-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #292b33;
-  flex-wrap: wrap;
-}
-
-.admin-page-heading {
-  font-size: 22px;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.admin-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 16px;
-  margin-bottom: 28px;
-}
-
-.admin-stat-card {
-  background: #1a1b1f;
-  border: 1px solid #2b2d36;
-  border-radius: 14px;
-  padding: 18px;
-}
-
-.admin-stat-label {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #9ca3af;
-  margin-bottom: 6px;
-}
-
-.admin-stat-value {
-  font-size: 26px;
-  font-weight: 600;
-  color: #ffdb70;
-}
-
-.admin-card {
-  background: #1a1b1f;
-  border: 1px solid #2b2d36;
-  border-radius: 14px;
-  padding: 22px;
-  margin-bottom: 24px;
-}
-
-.admin-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
-
-.admin-card-title {
-  font-size: 17px;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.admin-form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
-  margin-bottom: 16px;
-}
-
-.admin-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.admin-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #d1d5db;
-}
-
-.admin-input,
-.admin-select,
-.admin-textarea {
-  width: 100%;
-  background: #121317;
-  border: 1px solid #323540;
-  border-radius: 9px;
-  padding: 10px 12px;
-  color: #f4f4f6;
-  font-size: 14px;
-  font-family: inherit;
-}
-
-.admin-textarea {
-  min-height: 90px;
-  resize: vertical;
-}
-
-.admin-input:focus,
-.admin-select:focus,
-.admin-textarea:focus {
-  outline: none;
-  border-color: #ffdb70;
-}
-
-.admin-btn-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.admin-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 9px 16px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  border: 1px solid #353844;
-  background: #23252e;
-  color: #f4f4f6;
-}
-
-.admin-btn:hover:not(:disabled) {
-  background: #2d303b;
-}
-
-.admin-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.admin-btn-primary {
-  background: #ffdb70;
-  color: #121317;
-  border-color: #ffdb70;
-  font-weight: 600;
-}
-
-.admin-btn-primary:hover:not(:disabled) {
-  background: #ffe596;
-}
-
-.admin-btn-danger {
-  background: rgba(239, 68, 68, 0.14);
-  color: #fca5a5;
-  border-color: rgba(239, 68, 68, 0.35);
-}
-
-.admin-alert {
-  padding: 12px 16px;
-  border-radius: 10px;
-  font-size: 13px;
-  margin-bottom: 16px;
-}
-
-.admin-alert-success {
-  background: rgba(34, 197, 94, 0.14);
-  border: 1px solid rgba(34, 197, 94, 0.35);
-  color: #86efac;
-}
-
-.admin-alert-error {
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fca5a5;
-}
-
-.admin-item-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.admin-item-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 12px 14px;
-  background: #131418;
-  border: 1px solid #292b33;
-  border-radius: 10px;
-  flex-wrap: wrap;
-}
-
-.admin-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  background: rgba(255, 219, 112, 0.15);
-  color: #ffdb70;
-}
-
-.admin-badge-muted {
-  background: rgba(156, 163, 175, 0.15);
-  color: #9ca3af;
-}
+@tailwind utilities source(none);

@@ -1,37 +1,35 @@
 import mongoose, { type FilterQuery, type Model } from 'mongoose';
 import {
   AchievementModel,
-  BlogPostModel,
-  ClientLogoModel,
+  CertificationModel,
   ContactMessageModel,
   EducationModel,
   ExperienceModel,
+  InterestModel,
   MediaAssetModel,
   NavigationItemModel,
   ProfileModel,
   ProjectModel,
-  ServiceModel,
+  ResumeDocumentModel,
   SiteSettingsModel,
   SkillModel,
   SocialLinkModel,
-  TestimonialModel,
 } from '@/models';
 import type {
   AchievementDTO,
-  BlogPostDTO,
-  ClientLogoDTO,
+  CertificationDTO,
   ContactMessageDTO,
   EducationDTO,
   ExperienceDTO,
+  InterestDTO,
   MediaAssetDTO,
   NavigationItemDTO,
   ProfileDTO,
   ProjectDTO,
-  ServiceDTO,
+  ResumeDocumentDTO,
   SiteSettingsDTO,
   SkillDTO,
   SocialLinkDTO,
-  TestimonialDTO,
 } from '@/types/portfolio';
 
 type RawLeanDoc = Record<string, unknown> & {
@@ -268,29 +266,23 @@ export const navigationItemRepository = {
   },
 };
 
-export const serviceRepository = createOrderedCollectionRepository<
-  ServiceDTO,
-  Omit<ServiceDTO, 'id'>,
-  import('@/models').ServiceDocument
->(ServiceModel, { visible: true });
-
-export const testimonialRepository = createOrderedCollectionRepository<
-  TestimonialDTO,
-  Omit<TestimonialDTO, 'id'>,
-  import('@/models').TestimonialDocument
->(TestimonialModel, { status: 'published' });
-
-export const clientLogoRepository = createOrderedCollectionRepository<
-  ClientLogoDTO,
-  Omit<ClientLogoDTO, 'id'>,
-  import('@/models').ClientLogoDocument
->(ClientLogoModel, { visible: true });
+export const interestRepository = createOrderedCollectionRepository<
+  InterestDTO,
+  Omit<InterestDTO, 'id'>,
+  import('@/models').InterestDocument
+>(InterestModel, { visible: true });
 
 export const educationRepository = createOrderedCollectionRepository<
   EducationDTO,
   Omit<EducationDTO, 'id'>,
   import('@/models').EducationDocument
 >(EducationModel, { visible: true });
+
+export const certificationRepository = createOrderedCollectionRepository<
+  CertificationDTO,
+  Omit<CertificationDTO, 'id'>,
+  import('@/models').CertificationDocument
+>(CertificationModel, { status: 'published' });
 
 export const experienceRepository = createOrderedCollectionRepository<
   ExperienceDTO,
@@ -325,20 +317,11 @@ export const projectRepository = {
   },
 };
 
-export const blogPostRepository = {
-  ...createOrderedCollectionRepository<
-    BlogPostDTO,
-    Omit<BlogPostDTO, 'id'>,
-    import('@/models').BlogPostDocument
-  >(BlogPostModel, { status: 'published' }),
-
-  async findBySlug(slug: string): Promise<BlogPostDTO | null> {
-    const doc = await BlogPostModel.findOne({
-      slug: slug.toLowerCase(),
-    }).lean<RawLeanDoc | null>();
-    return serializeDocument<BlogPostDTO>(doc);
-  },
-};
+export const resumeDocumentRepository = createOrderedCollectionRepository<
+  ResumeDocumentDTO,
+  Omit<ResumeDocumentDTO, 'id'>,
+  import('@/models').ResumeDocumentItem
+>(ResumeDocumentModel, { visible: true });
 
 export const contactMessageRepository = {
   async findAll(): Promise<ContactMessageDTO[]> {
@@ -445,38 +428,111 @@ export const mediaAssetRepository = {
     const [
       siteSettingsHit,
       profileHit,
-      serviceHit,
-      testimonialHit,
-      clientHit,
       educationHit,
+      certificationHit,
       experienceHit,
       achievementHit,
       projectHit,
-      blogHit,
+      skillHit,
+      resumeHit,
     ] = await Promise.all([
       SiteSettingsModel.exists({ faviconPublicId: publicId }),
       ProfileModel.exists({ avatarPublicId: publicId }),
-      ServiceModel.exists({ iconPublicId: publicId }),
-      TestimonialModel.exists({ avatarPublicId: publicId }),
-      ClientLogoModel.exists({ logoPublicId: publicId }),
       EducationModel.exists({ logoPublicId: publicId }),
+      CertificationModel.exists({ imagePublicId: publicId }),
       ExperienceModel.exists({ logoPublicId: publicId }),
       AchievementModel.exists({ certificatePublicId: publicId }),
       ProjectModel.exists({ thumbnailPublicId: publicId }),
-      BlogPostModel.exists({ bannerPublicId: publicId }),
+      SkillModel.exists({ logoPublicId: publicId }),
+      ResumeDocumentModel.exists({ filePublicId: publicId }),
     ]);
 
     if (siteSettingsHit) references.push('SiteSettings');
     if (profileHit) references.push('Profile');
-    if (serviceHit) references.push('Service');
-    if (testimonialHit) references.push('Testimonial');
-    if (clientHit) references.push('ClientLogo');
     if (educationHit) references.push('Education');
+    if (certificationHit) references.push('Certification');
     if (experienceHit) references.push('Experience');
     if (achievementHit) references.push('Achievement');
     if (projectHit) references.push('Project');
-    if (blogHit) references.push('BlogPost');
+    if (skillHit) references.push('Skill');
+    if (resumeHit) references.push('ResumeDocument');
 
     return references;
+  },
+
+  async detachAssetReferences(publicId: string): Promise<void> {
+    const fallbackImg = '/assets/images/my-avatar.jpg';
+
+    const siteSettings = await SiteSettingsModel.findOne({ singletonKey: 'default' }).lean<RawLeanDoc | null>();
+    if (siteSettings && siteSettings.faviconPublicId === publicId) {
+      await SiteSettingsModel.findOneAndUpdate(
+        { singletonKey: 'default' },
+        { $set: { faviconPublicId: '', faviconUrl: '/assets/images/icon.svg' } }
+      );
+    }
+
+    const profile = await ProfileModel.findOne({ singletonKey: 'default' }).lean<RawLeanDoc | null>();
+    if (profile && profile.avatarPublicId === publicId) {
+      await ProfileModel.findOneAndUpdate(
+        { singletonKey: 'default' },
+        { $set: { avatarPublicId: '', avatarUrl: fallbackImg } }
+      );
+    }
+
+    const [
+      educations,
+      certifications,
+      experiences,
+      achievements,
+      projects,
+      skills,
+      resumes,
+    ] = await Promise.all([
+      EducationModel.find({ logoPublicId: publicId }).lean<RawLeanDoc[]>(),
+      CertificationModel.find({ imagePublicId: publicId }).lean<RawLeanDoc[]>(),
+      ExperienceModel.find({ logoPublicId: publicId }).lean<RawLeanDoc[]>(),
+      AchievementModel.find({ certificatePublicId: publicId }).lean<RawLeanDoc[]>(),
+      ProjectModel.find({ thumbnailPublicId: publicId }).lean<RawLeanDoc[]>(),
+      SkillModel.find({ logoPublicId: publicId }).lean<RawLeanDoc[]>(),
+      ResumeDocumentModel.find({ filePublicId: publicId }).lean<RawLeanDoc[]>(),
+    ]);
+
+    await Promise.all([
+      ...educations.map((doc) =>
+        EducationModel.findByIdAndUpdate(String(doc._id), {
+          $set: { logoPublicId: '', logoUrl: '' },
+        })
+      ),
+      ...certifications.map((doc) =>
+        CertificationModel.findByIdAndUpdate(String(doc._id), {
+          $set: { imagePublicId: '', imageUrl: '' },
+        })
+      ),
+      ...experiences.map((doc) =>
+        ExperienceModel.findByIdAndUpdate(String(doc._id), {
+          $set: { logoPublicId: '', logoUrl: '' },
+        })
+      ),
+      ...achievements.map((doc) =>
+        AchievementModel.findByIdAndUpdate(String(doc._id), {
+          $set: { certificatePublicId: '', certificateImageUrl: '' },
+        })
+      ),
+      ...projects.map((doc) =>
+        ProjectModel.findByIdAndUpdate(String(doc._id), {
+          $set: { thumbnailPublicId: '', thumbnailUrl: fallbackImg },
+        })
+      ),
+      ...skills.map((doc) =>
+        SkillModel.findByIdAndUpdate(String(doc._id), {
+          $set: { logoPublicId: '', logoUrl: '' },
+        })
+      ),
+      ...resumes.map((doc) =>
+        ResumeDocumentModel.findByIdAndUpdate(String(doc._id), {
+          $set: { filePublicId: '', fileUrl: '#' },
+        })
+      ),
+    ]);
   },
 };

@@ -51,7 +51,7 @@ describe('Phase 8 — Three.js Ambient Background & Reduced-Motion Fallbacks', (
     const { container: enabledContainer } = render(
       <PortfolioShell data={V1_PORTFOLIO_SEED_DATA} />
     );
-    expect(enabledContainer.querySelector('aside.sidebar')).not.toBeNull();
+    expect(enabledContainer.querySelector('header#header')).not.toBeNull();
     expect(enabledContainer.querySelector('.main-content')).not.toBeNull();
 
     const disabledData = {
@@ -70,6 +70,6 @@ describe('Phase 8 — Three.js Ambient Background & Reduced-Motion Fallbacks', (
     expect(
       disabledContainer.querySelector('[data-ambient-canvas]')
     ).toBeNull();
-    expect(disabledContainer.querySelector('aside.sidebar')).not.toBeNull();
+    expect(disabledContainer.querySelector('header#header')).not.toBeNull();
   });
 });

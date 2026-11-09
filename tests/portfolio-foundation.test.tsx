@@ -5,12 +5,12 @@ import { PortfolioShell } from '@/components/portfolio/PortfolioShell';
 import { V1_PORTFOLIO_SEED_DATA } from '@/seed/v1-portfolio-data';
 import { POST as contactPost } from '@/app/api/public/contact/route';
 
-describe('Phase 1 — Next.js Portfolio Foundation', () => {
+describe('Phase 1 — Reference-Based Portfolio Frontend Foundation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('renders the Sidebar with exact original profile, contact, and social links', () => {
+  it('renders the Hero Header, About portrait/facts, and Interests grid with authentic Tamjid data', () => {
     const { container } = render(
       <PortfolioShell data={V1_PORTFOLIO_SEED_DATA} />
     );
@@ -20,112 +20,141 @@ describe('Phase 1 — Next.js Portfolio Foundation', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('IT enthusiast')).toBeInTheDocument();
     expect(
-      screen.getByText('mdtamjidhossain.ca@gmail.com')
-    ).toBeInTheDocument();
-    expect(screen.getByText('123456789')).toBeInTheDocument();
+      screen.getAllByText('mdtamjidhossain.ca@gmail.com').length
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('123456789').length).toBeGreaterThan(0);
     expect(screen.getByText('March 19, 2015')).toBeInTheDocument();
-    expect(screen.getByText('Canda')).toBeInTheDocument();
+    expect(screen.getAllByText('Calgary, AB, Canada').length).toBeGreaterThan(0);
 
-    const sidebar = container.querySelector('[data-sidebar]');
-    const toggleBtn = container.querySelector('[data-sidebar-btn]');
-    expect(sidebar).not.toHaveClass('active');
+    // Interests cards in About section
+    expect(screen.getByText('Web Development')).toBeInTheDocument();
+    expect(screen.getByText('Python & Java Programming')).toBeInTheDocument();
 
-    fireEvent.click(toggleBtn!);
-    expect(sidebar).toHaveClass('active');
-
-    fireEvent.click(toggleBtn!);
-    expect(sidebar).not.toHaveClass('active');
+    // Mobile nav toggle opens and closes mobile navigation drawer
+    const mobileToggle = container.querySelector('[data-mobile-nav-btn]');
+    expect(mobileToggle).not.toHaveClass('active');
+    fireEvent.click(mobileToggle!);
+    expect(mobileToggle).toHaveClass('active');
+    expect(container.querySelector('[data-mobile-nav-drawer]')).not.toBeNull();
+    fireEvent.click(mobileToggle!);
+    expect(mobileToggle).not.toHaveClass('active');
   });
 
-  it('switches active article tabs and scrolls to top when navbar links are clicked', () => {
+  it('switches active sections and collapses header when navigation tabs are clicked', () => {
     const { container } = render(
       <PortfolioShell data={V1_PORTFOLIO_SEED_DATA} />
     );
 
-    const aboutArticle = container.querySelector('article[data-page="about"]');
-    const resumeArticle = container.querySelector(
-      'article[data-page="resume"]'
+    const siteShell = container.querySelector('.site-shell');
+    const aboutSection = container.querySelector('section[data-page="about"]');
+    const educationSection = container.querySelector(
+      'section[data-page="education"]'
     );
-    const portfolioArticle = container.querySelector(
-      'article[data-page="portfolio"]'
+    const experienceSection = container.querySelector(
+      'section[data-page="experience"]'
     );
-    const blogArticle = container.querySelector('article[data-page="blog"]');
-    const contactArticle = container.querySelector(
-      'article[data-page="contact"]'
+    const portfolioSection = container.querySelector(
+      'section[data-page="portfolio"]'
+    );
+    const skillsSection = container.querySelector(
+      'section[data-page="skills"]'
+    );
+    const resumeSection = container.querySelector(
+      'section[data-page="resume"]'
+    );
+    const contactSection = container.querySelector(
+      'section[data-page="contact"]'
     );
 
-    expect(aboutArticle).toHaveClass('active');
-    expect(resumeArticle).not.toHaveClass('active');
+    // Default active view is 'home' (hero full-screen, no section active)
+    expect(siteShell).not.toHaveClass('is-section-active');
+    expect(aboutSection).not.toHaveClass('active');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
-    expect(resumeArticle).toHaveClass('active');
-    expect(aboutArticle).not.toHaveClass('active');
+    fireEvent.click(screen.getByRole('button', { name: 'About' }));
+    expect(siteShell).toHaveClass('is-section-active');
+    expect(aboutSection).toHaveClass('active');
     expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Portfolio' }));
-    expect(portfolioArticle).toHaveClass('active');
+    fireEvent.click(screen.getByRole('button', { name: 'Education' }));
+    expect(educationSection).toHaveClass('active');
+    expect(aboutSection).not.toHaveClass('active');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Blog' }));
-    expect(blogArticle).toHaveClass('active');
+    fireEvent.click(screen.getByRole('button', { name: 'Experience' }));
+    expect(experienceSection).toHaveClass('active');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Projects' }));
+    expect(portfolioSection).toHaveClass('active');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
+    expect(skillsSection).toHaveClass('active');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    expect(resumeSection).toHaveClass('active');
 
     fireEvent.click(screen.getByRole('button', { name: 'Contact' }));
-    expect(contactArticle).toHaveClass('active');
+    expect(contactSection).toHaveClass('active');
+
+    // Clicking Home returns to hero mode
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+    expect(siteShell).not.toHaveClass('is-section-active');
   });
 
-  it('opens and closes the Testimonials modal with the selected client details', () => {
+  it('opens and closes the Project Details modal dialog with project stack and links', () => {
     const { container } = render(
       <PortfolioShell data={V1_PORTFOLIO_SEED_DATA} />
     );
 
-    const modalContainer = container.querySelector('[data-modal-container]');
+    const modalContainer = container.querySelector('[data-project-modal]');
     expect(modalContainer).not.toHaveClass('active');
 
-    const testimonialCards = container.querySelectorAll(
-      '[data-testimonials-item]'
+    const detailButtons = container.querySelectorAll(
+      '[data-project-detail-btn]'
     );
-    expect(testimonialCards).toHaveLength(4);
+    expect(detailButtons).toHaveLength(9);
 
-    // Click the second testimonial (Jessica miller)
-    fireEvent.click(testimonialCards[1]);
+    // Click second project (Orizon)
+    fireEvent.click(detailButtons[1]!);
     expect(modalContainer).toHaveClass('active');
 
     const modalTitle = container.querySelector('[data-modal-title]');
-    expect(modalTitle?.textContent).toBe('Jessica miller');
+    expect(modalTitle?.textContent).toBe('Orizon');
 
     // Close via Escape key
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(modalContainer).not.toHaveClass('active');
 
     // Reopen and close via close button
-    fireEvent.click(testimonialCards[2]);
+    fireEvent.click(detailButtons[2]!);
     expect(modalContainer).toHaveClass('active');
-    expect(modalTitle?.textContent).toBe('Emily evans');
+    expect(modalTitle?.textContent).toBe('Fundo');
 
     const closeBtn = container.querySelector('[data-modal-close-btn]');
     fireEvent.click(closeBtn!);
     expect(modalContainer).not.toHaveClass('active');
   });
 
-  it('renders Resume education, experience, and skills with exact progress values', () => {
+  it('renders Education, Online Certifications, Experience, Competitions, and Skills with progress bars', () => {
     const { container } = render(
       <PortfolioShell data={V1_PORTFOLIO_SEED_DATA} />
     );
 
-    expect(screen.getByText('ALCA')).toBeInTheDocument();
+    expect(
+      screen.getByText(/ALCA — Grade 5 — Technology & Programming Track/i)
+    ).toBeInTheDocument();
     expect(screen.getByText('2021 — 2026')).toBeInTheDocument();
-    expect(screen.getByText('Creative director')).toBeInTheDocument();
-    expect(screen.getByText('Art director')).toBeInTheDocument();
-    expect(screen.getByText('Web designer')).toBeInTheDocument();
+    expect(screen.getAllByText(/Creative director/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Art director/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Web designer/i).length).toBeGreaterThan(0);
 
     const skillFills = container.querySelectorAll('.skill-progress-fill');
-    expect(skillFills).toHaveLength(4);
+    expect(skillFills).toHaveLength(8);
     expect(skillFills[0]).toHaveStyle({ width: '80%' });
-    expect(skillFills[1]).toHaveStyle({ width: '70%' });
-    expect(skillFills[2]).toHaveStyle({ width: '90%' });
-    expect(skillFills[3]).toHaveStyle({ width: '50%' });
+    expect(skillFills[1]).toHaveStyle({ width: '75%' });
+    expect(skillFills[2]).toHaveStyle({ width: '70%' });
+    expect(skillFills[4]).toHaveStyle({ width: '90%' });
   });
 
-  it('filters Portfolio projects via both desktop filter buttons and mobile select dropdown', () => {
+  it('filters Projects via both desktop filter buttons and mobile select dropdown', () => {
     const { container } = render(
       <PortfolioShell data={V1_PORTFOLIO_SEED_DATA} />
     );
@@ -168,7 +197,9 @@ describe('Phase 1 — Next.js Portfolio Foundation', () => {
   it('validates Contact form inputs and submits to /api/public/contact', async () => {
     const fetchSpy = vi
       .spyOn(global, 'fetch')
-      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      .mockResolvedValue(
+        new Response(JSON.stringify({ ok: true }), { status: 200 })
+      );
     const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
 
     const { container } = render(
@@ -214,7 +245,11 @@ describe('Phase 1 — Next.js Portfolio Foundation', () => {
   it('validates /api/public/contact route handler payloads', async () => {
     const badReq = new Request('http://localhost:3000/api/public/contact', {
       method: 'POST',
-      body: JSON.stringify({ fullname: '', email: 'not-an-email', message: '' }),
+      body: JSON.stringify({
+        fullname: '',
+        email: 'not-an-email',
+        message: '',
+      }),
     });
     const badRes = await contactPost(badReq);
     expect(badRes.status).toBe(400);

@@ -67,20 +67,18 @@ describe('Phase 9 — Performance, SEO, Structured Data & Accessibility', () => 
       name: /Skip to main content/i,
     });
     expect(skipLink).toHaveAttribute('href', '#main-portfolio-content');
-    expect(
-      container.querySelector('#main-portfolio-content')
-    ).not.toBeNull();
+    expect(container.querySelector('#main-portfolio-content')).not.toBeNull();
 
     // Semantic landmarks
     expect(container.querySelector('main')).not.toBeNull();
-    expect(container.querySelector('aside.sidebar')).not.toBeNull();
+    expect(container.querySelector('header#header')).not.toBeNull();
     expect(
       container.querySelector('nav[aria-label="Primary Portfolio Navigation"]')
     ).not.toBeNull();
 
     // Image alt and loading attributes
     const allImages = Array.from(container.querySelectorAll('img'));
-    expect(allImages.length).toBeGreaterThan(15);
+    expect(allImages.length).toBeGreaterThan(9);
     for (const img of allImages) {
       expect(img.hasAttribute('alt')).toBe(true);
     }

@@ -17,28 +17,26 @@ export const dynamic = 'force-dynamic';
 type CollectionEntityName =
   | 'socialLinks'
   | 'navigationItems'
-  | 'services'
-  | 'testimonials'
-  | 'clients'
+  | 'interests'
   | 'education'
+  | 'certifications'
   | 'experience'
   | 'skills'
   | 'achievements'
   | 'projects'
-  | 'blogPosts';
+  | 'resumeDocuments';
 
 const COLLECTION_ENTITIES = new Set<CollectionEntityName>([
   'socialLinks',
   'navigationItems',
-  'services',
-  'testimonials',
-  'clients',
+  'interests',
   'education',
+  'certifications',
   'experience',
   'skills',
   'achievements',
   'projects',
-  'blogPosts',
+  'resumeDocuments',
 ]);
 
 function isCollectionEntity(val: unknown): val is CollectionEntityName {
@@ -138,15 +136,14 @@ export async function POST(request: Request) {
     > = {
       socialLinks: (p) => portfolioService.createSocialLink(p),
       navigationItems: (p) => portfolioService.createNavigationItem(p),
-      services: (p) => portfolioService.createService(p),
-      testimonials: (p) => portfolioService.createTestimonial(p),
-      clients: (p) => portfolioService.createClientLogo(p),
+      interests: (p) => portfolioService.createInterest(p),
       education: (p) => portfolioService.createEducation(p),
+      certifications: (p) => portfolioService.createCertification(p),
       experience: (p) => portfolioService.createExperience(p),
       skills: (p) => portfolioService.createSkill(p),
       achievements: (p) => portfolioService.createAchievement(p),
       projects: (p) => portfolioService.createProject(p),
-      blogPosts: (p) => portfolioService.createBlogPost(p),
+      resumeDocuments: (p) => portfolioService.createResumeDocument(p),
     };
 
     const created = await createHandlers[body.entity](body.payload);
@@ -199,17 +196,17 @@ export async function PUT(request: Request) {
       socialLinks: (itemId, p) => portfolioService.updateSocialLink(itemId, p),
       navigationItems: (itemId, p) =>
         portfolioService.updateNavigationItem(itemId, p),
-      services: (itemId, p) => portfolioService.updateService(itemId, p),
-      testimonials: (itemId, p) =>
-        portfolioService.updateTestimonial(itemId, p),
-      clients: (itemId, p) => portfolioService.updateClientLogo(itemId, p),
+      interests: (itemId, p) => portfolioService.updateInterest(itemId, p),
       education: (itemId, p) => portfolioService.updateEducation(itemId, p),
+      certifications: (itemId, p) =>
+        portfolioService.updateCertification(itemId, p),
       experience: (itemId, p) => portfolioService.updateExperience(itemId, p),
       skills: (itemId, p) => portfolioService.updateSkill(itemId, p),
       achievements: (itemId, p) =>
         portfolioService.updateAchievement(itemId, p),
       projects: (itemId, p) => portfolioService.updateProject(itemId, p),
-      blogPosts: (itemId, p) => portfolioService.updateBlogPost(itemId, p),
+      resumeDocuments: (itemId, p) =>
+        portfolioService.updateResumeDocument(itemId, p),
     };
 
     const updated = await updateHandlers[body.entity](id, body.payload);
@@ -285,15 +282,15 @@ export async function DELETE(request: Request) {
       socialLinks: (itemId) => portfolioService.deleteSocialLink(itemId),
       navigationItems: (itemId) =>
         portfolioService.deleteNavigationItem(itemId),
-      services: (itemId) => portfolioService.deleteService(itemId),
-      testimonials: (itemId) => portfolioService.deleteTestimonial(itemId),
-      clients: (itemId) => portfolioService.deleteClientLogo(itemId),
+      interests: (itemId) => portfolioService.deleteInterest(itemId),
       education: (itemId) => portfolioService.deleteEducation(itemId),
+      certifications: (itemId) => portfolioService.deleteCertification(itemId),
       experience: (itemId) => portfolioService.deleteExperience(itemId),
       skills: (itemId) => portfolioService.deleteSkill(itemId),
       achievements: (itemId) => portfolioService.deleteAchievement(itemId),
       projects: (itemId) => portfolioService.deleteProject(itemId),
-      blogPosts: (itemId) => portfolioService.deleteBlogPost(itemId),
+      resumeDocuments: (itemId) =>
+        portfolioService.deleteResumeDocument(itemId),
     };
 
     const deleted = await deleteHandlers[body.entity](id);

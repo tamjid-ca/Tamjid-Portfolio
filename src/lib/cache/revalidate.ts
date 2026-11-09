@@ -5,9 +5,11 @@ export const PORTFOLIO_CACHE_TAGS = {
   SETTINGS: 'portfolio-settings',
   PROFILE: 'portfolio-profile',
   ABOUT: 'portfolio-about',
+  EDUCATION: 'portfolio-education',
+  EXPERIENCE: 'portfolio-experience',
+  SKILLS: 'portfolio-skills',
   RESUME: 'portfolio-resume',
   PROJECTS: 'portfolio-projects',
-  BLOG: 'portfolio-blog',
 } as const;
 
 export type PortfolioCacheTag =

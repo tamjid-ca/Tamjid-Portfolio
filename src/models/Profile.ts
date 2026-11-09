@@ -5,6 +5,7 @@ export interface ProfileDocument {
   singletonKey: string;
   fullName: string;
   professionalTitle: string;
+  taglineRoles?: string[];
   avatarUrl: string;
   avatarPublicId?: string;
   avatarAlt: string;
@@ -14,18 +15,18 @@ export interface ProfileDocument {
   birthdayDisplay: string;
   birthdayDateTime: string;
   location: string;
+  lastUpdatedDisplay?: string;
   showContactsLabel: string;
   aboutHeading: string;
   aboutParagraphs: string[];
-  servicesHeading: string;
-  testimonialsHeading: string;
-  clientsHeading: string;
-  resumeHeading: string;
+  interestsHeading: string;
   educationHeading: string;
+  certificationsHeading: string;
   experienceHeading: string;
-  skillsHeading: string;
+  achievementsHeading: string;
   portfolioHeading: string;
-  blogHeading: string;
+  skillsHeading: string;
+  resumeHeading: string;
   contactHeading: string;
   createdAt: Date;
   updatedAt: Date;
@@ -41,6 +42,7 @@ const profileSchema = new Schema<ProfileDocument>(
     },
     fullName: { type: String, required: true, trim: true },
     professionalTitle: { type: String, required: true, trim: true },
+    taglineRoles: { type: [String], default: undefined },
     avatarUrl: { type: String, required: true, trim: true },
     avatarPublicId: { type: String, trim: true },
     avatarAlt: { type: String, required: true, trim: true },
@@ -50,6 +52,11 @@ const profileSchema = new Schema<ProfileDocument>(
     birthdayDisplay: { type: String, required: true, trim: true },
     birthdayDateTime: { type: String, required: true, trim: true },
     location: { type: String, required: true, trim: true },
+    lastUpdatedDisplay: {
+      type: String,
+      trim: true,
+      default: 'November 2026',
+    },
     showContactsLabel: {
       type: String,
       required: true,
@@ -60,36 +67,18 @@ const profileSchema = new Schema<ProfileDocument>(
       type: String,
       required: true,
       trim: true,
-      default: 'About me',
+      default: 'About',
     },
     aboutParagraphs: {
       type: [String],
       required: true,
       default: [],
     },
-    servicesHeading: {
+    interestsHeading: {
       type: String,
       required: true,
       trim: true,
-      default: "What i'm doing",
-    },
-    testimonialsHeading: {
-      type: String,
-      required: true,
-      trim: true,
-      default: 'Testimonials',
-    },
-    clientsHeading: {
-      type: String,
-      required: true,
-      trim: true,
-      default: 'Clients',
-    },
-    resumeHeading: {
-      type: String,
-      required: true,
-      trim: true,
-      default: 'Resume',
+      default: 'Interests',
     },
     educationHeading: {
       type: String,
@@ -97,29 +86,41 @@ const profileSchema = new Schema<ProfileDocument>(
       trim: true,
       default: 'Education',
     },
+    certificationsHeading: {
+      type: String,
+      required: true,
+      trim: true,
+      default: 'Online Certification',
+    },
     experienceHeading: {
       type: String,
       required: true,
       trim: true,
       default: 'Experience',
     },
-    skillsHeading: {
+    achievementsHeading: {
       type: String,
       required: true,
       trim: true,
-      default: 'My skills',
+      default: 'Competitions & Achievements',
     },
     portfolioHeading: {
       type: String,
       required: true,
       trim: true,
-      default: 'Portfolio',
+      default: 'Projects',
     },
-    blogHeading: {
+    skillsHeading: {
       type: String,
       required: true,
       trim: true,
-      default: 'Blog',
+      default: 'Skills',
+    },
+    resumeHeading: {
+      type: String,
+      required: true,
+      trim: true,
+      default: 'Resume & Links',
     },
     contactHeading: {
       type: String,

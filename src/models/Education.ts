@@ -8,6 +8,7 @@ export interface EducationDocument {
   department?: string;
   dateRange: string;
   description: string;
+  websiteUrl?: string;
   logoUrl?: string;
   logoPublicId?: string;
   displayOrder: number;
@@ -24,6 +25,7 @@ const educationSchema = new Schema<EducationDocument>(
     department: { type: String, trim: true },
     dateRange: { type: String, trim: true, default: '' },
     description: { type: String, trim: true, default: '' },
+    websiteUrl: { type: String, trim: true },
     logoUrl: { type: String, trim: true },
     logoPublicId: { type: String, trim: true },
     displayOrder: { type: Number, required: true, default: 0 },

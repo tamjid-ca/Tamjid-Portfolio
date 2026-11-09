@@ -18,16 +18,18 @@ const ALL_PUBLIC_TAGS: PortfolioCacheTag[] = [
   PORTFOLIO_CACHE_TAGS.SETTINGS,
   PORTFOLIO_CACHE_TAGS.PROFILE,
   PORTFOLIO_CACHE_TAGS.ABOUT,
+  PORTFOLIO_CACHE_TAGS.EDUCATION,
+  PORTFOLIO_CACHE_TAGS.EXPERIENCE,
+  PORTFOLIO_CACHE_TAGS.SKILLS,
   PORTFOLIO_CACHE_TAGS.RESUME,
   PORTFOLIO_CACHE_TAGS.PROJECTS,
-  PORTFOLIO_CACHE_TAGS.BLOG,
 ];
 
 const cachedPublicPortfolioFetcher = unstable_cache(
   async (): Promise<PortfolioDataDTO> => {
     return portfolioService.getPublicPortfolioData();
   },
-  ['tamjid-portfolio-public-v2'],
+  ['tamjid-portfolio-public-redesign-v1'],
   {
     revalidate: 300,
     tags: ALL_PUBLIC_TAGS,

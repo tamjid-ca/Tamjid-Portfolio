@@ -5,6 +5,7 @@ export interface ExperienceDocument {
   seedKey?: string;
   position: string;
   company?: string;
+  companyUrl?: string;
   employmentType?: string;
   location?: string;
   dateRange: string;
@@ -25,6 +26,7 @@ const experienceSchema = new Schema<ExperienceDocument>(
     seedKey: { type: String, unique: true, sparse: true },
     position: { type: String, required: true, trim: true },
     company: { type: String, trim: true },
+    companyUrl: { type: String, trim: true },
     employmentType: { type: String, trim: true },
     location: { type: String, trim: true },
     dateRange: { type: String, trim: true, default: '' },

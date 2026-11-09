@@ -20,7 +20,16 @@ const navigationItemSchema = new Schema<NavigationItemDocument>(
     slug: {
       type: String,
       required: true,
-      enum: ['about', 'resume', 'portfolio', 'blog', 'contact'],
+      enum: [
+        'home',
+        'about',
+        'education',
+        'experience',
+        'portfolio',
+        'skills',
+        'resume',
+        'contact',
+      ],
       unique: true,
     },
     displayOrder: { type: Number, required: true, default: 0 },

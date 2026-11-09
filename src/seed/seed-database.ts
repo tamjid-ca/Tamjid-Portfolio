@@ -1,18 +1,17 @@
 import { connectToDatabase } from '@/lib/mongodb/connection';
 import {
   achievementRepository,
-  blogPostRepository,
-  clientLogoRepository,
+  certificationRepository,
   educationRepository,
   experienceRepository,
+  interestRepository,
   navigationItemRepository,
   profileRepository,
   projectRepository,
-  serviceRepository,
+  resumeDocumentRepository,
   siteSettingsRepository,
   skillRepository,
   socialLinkRepository,
-  testimonialRepository,
 } from '@/repositories';
 import { adminAuthService } from '@/services/auth-service';
 import { V1_PORTFOLIO_SEED_DATA } from './v1-portfolio-data';
@@ -23,15 +22,14 @@ export interface SeedResultSummary {
   counts: {
     socialLinks: number;
     navigationItems: number;
-    services: number;
-    testimonials: number;
-    clients: number;
+    interests: number;
     education: number;
+    certifications: number;
     experience: number;
-    skills: number;
     achievements: number;
     projects: number;
-    blogPosts: number;
+    skills: number;
+    resumeDocuments: number;
   };
 }
 
@@ -65,28 +63,20 @@ export async function seedDatabase(options?: {
     });
   }
 
-  for (const item of V1_PORTFOLIO_SEED_DATA.services) {
-    await serviceRepository.upsertBySeedKey(item.id, stripId(item));
-  }
-
-  for (const item of V1_PORTFOLIO_SEED_DATA.testimonials) {
-    await testimonialRepository.upsertBySeedKey(item.id, stripId(item));
-  }
-
-  for (const item of V1_PORTFOLIO_SEED_DATA.clients) {
-    await clientLogoRepository.upsertBySeedKey(item.id, stripId(item));
+  for (const item of V1_PORTFOLIO_SEED_DATA.interests) {
+    await interestRepository.upsertBySeedKey(item.id, stripId(item));
   }
 
   for (const item of V1_PORTFOLIO_SEED_DATA.education) {
     await educationRepository.upsertBySeedKey(item.id, stripId(item));
   }
 
-  for (const item of V1_PORTFOLIO_SEED_DATA.experience) {
-    await experienceRepository.upsertBySeedKey(item.id, stripId(item));
+  for (const item of V1_PORTFOLIO_SEED_DATA.certifications) {
+    await certificationRepository.upsertBySeedKey(item.id, stripId(item));
   }
 
-  for (const item of V1_PORTFOLIO_SEED_DATA.skills) {
-    await skillRepository.upsertBySeedKey(item.id, stripId(item));
+  for (const item of V1_PORTFOLIO_SEED_DATA.experience) {
+    await experienceRepository.upsertBySeedKey(item.id, stripId(item));
   }
 
   for (const item of V1_PORTFOLIO_SEED_DATA.achievements) {
@@ -99,10 +89,12 @@ export async function seedDatabase(options?: {
     });
   }
 
-  for (const item of V1_PORTFOLIO_SEED_DATA.blogPosts) {
-    await blogPostRepository.upsertBySeedKey(item.id, stripId(item), {
-      slug: item.slug,
-    });
+  for (const item of V1_PORTFOLIO_SEED_DATA.skills) {
+    await skillRepository.upsertBySeedKey(item.id, stripId(item));
+  }
+
+  for (const item of V1_PORTFOLIO_SEED_DATA.resumeDocuments) {
+    await resumeDocumentRepository.upsertBySeedKey(item.id, stripId(item));
   }
 
   await adminAuthService.ensureInitialAdminUser();
@@ -113,15 +105,14 @@ export async function seedDatabase(options?: {
     counts: {
       socialLinks: V1_PORTFOLIO_SEED_DATA.socialLinks.length,
       navigationItems: V1_PORTFOLIO_SEED_DATA.navigationItems.length,
-      services: V1_PORTFOLIO_SEED_DATA.services.length,
-      testimonials: V1_PORTFOLIO_SEED_DATA.testimonials.length,
-      clients: V1_PORTFOLIO_SEED_DATA.clients.length,
+      interests: V1_PORTFOLIO_SEED_DATA.interests.length,
       education: V1_PORTFOLIO_SEED_DATA.education.length,
+      certifications: V1_PORTFOLIO_SEED_DATA.certifications.length,
       experience: V1_PORTFOLIO_SEED_DATA.experience.length,
-      skills: V1_PORTFOLIO_SEED_DATA.skills.length,
       achievements: V1_PORTFOLIO_SEED_DATA.achievements.length,
       projects: V1_PORTFOLIO_SEED_DATA.projects.length,
-      blogPosts: V1_PORTFOLIO_SEED_DATA.blogPosts.length,
+      skills: V1_PORTFOLIO_SEED_DATA.skills.length,
+      resumeDocuments: V1_PORTFOLIO_SEED_DATA.resumeDocuments.length,
     },
   };
 }

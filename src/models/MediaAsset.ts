@@ -3,6 +3,7 @@ import mongoose, { Schema, type Model } from 'mongoose';
 export interface MediaAssetDocument {
   _id: mongoose.Types.ObjectId;
   publicId: string;
+  assetId?: string;
   url: string;
   secureUrl: string;
   folder: string;
@@ -24,6 +25,7 @@ const mediaAssetSchema = new Schema<MediaAssetDocument>(
       trim: true,
       unique: true,
     },
+    assetId: { type: String, trim: true },
     url: { type: String, required: true, trim: true },
     secureUrl: { type: String, required: true, trim: true },
     folder: {

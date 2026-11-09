@@ -8,6 +8,8 @@ export interface SkillDocument {
   percentageValue: number;
   percentageLabel: string;
   iconName?: string;
+  logoUrl?: string;
+  logoPublicId?: string;
   displayOrder: number;
   visible: boolean;
   createdAt: Date;
@@ -27,6 +29,8 @@ const skillSchema = new Schema<SkillDocument>(
     },
     percentageLabel: { type: String, required: true, trim: true },
     iconName: { type: String, trim: true },
+    logoUrl: { type: String, trim: true },
+    logoPublicId: { type: String, trim: true },
     displayOrder: { type: Number, required: true, default: 0 },
     visible: { type: Boolean, required: true, default: true },
   },

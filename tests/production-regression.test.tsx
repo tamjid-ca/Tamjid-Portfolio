@@ -17,20 +17,19 @@ import { stripMongoOperators } from '@/lib/security/sanitize';
 import {
   AchievementModel,
   AdminSessionModel,
-  BlogPostModel,
-  ClientLogoModel,
+  CertificationModel,
   ContactMessageModel,
   EducationModel,
   ExperienceModel,
+  InterestModel,
   MediaAssetModel,
   NavigationItemModel,
   ProfileModel,
   ProjectModel,
-  ServiceModel,
+  ResumeDocumentModel,
   SiteSettingsModel,
   SkillModel,
   SocialLinkModel,
-  TestimonialModel,
 } from '@/models';
 import { seedDatabase } from '@/seed/seed-database';
 import { V1_PORTFOLIO_SEED_DATA } from '@/seed/v1-portfolio-data';
@@ -223,15 +222,14 @@ describe('Phase 10 — Production Regression, Architecture & Security Audit', ()
     attachInMemoryStoreToModel(ProfileModel);
     attachInMemoryStoreToModel(SocialLinkModel);
     attachInMemoryStoreToModel(NavigationItemModel);
-    attachInMemoryStoreToModel(ServiceModel);
-    attachInMemoryStoreToModel(TestimonialModel);
-    attachInMemoryStoreToModel(ClientLogoModel);
+    attachInMemoryStoreToModel(InterestModel);
     attachInMemoryStoreToModel(EducationModel);
+    attachInMemoryStoreToModel(CertificationModel);
     attachInMemoryStoreToModel(ExperienceModel);
     attachInMemoryStoreToModel(SkillModel);
     attachInMemoryStoreToModel(AchievementModel);
     attachInMemoryStoreToModel(ProjectModel);
-    attachInMemoryStoreToModel(BlogPostModel);
+    attachInMemoryStoreToModel(ResumeDocumentModel);
     attachInMemoryStoreToModel(ContactMessageModel);
     attachInMemoryStoreToModel(MediaAssetModel);
     attachInMemoryStoreToModel(AdminSessionModel);
@@ -329,7 +327,6 @@ describe('Phase 10 — Production Regression, Architecture & Security Audit', ()
   });
 
   it('blocks NoSQL operator injection, XSS payloads, and cross-origin CSRF mutations', async () => {
-    // 1. NoSQL operator stripping
     const maliciousInput = {
       fullname: 'Attacker',
       email: { $ne: null, $gt: '' },
@@ -348,7 +345,6 @@ describe('Phase 10 — Production Regression, Architecture & Security Audit', ()
       },
     });
 
-    // 2. XSS rejection in contact form
     await expect(
       contactService.submitContactMessage({
         fullname: '<script>alert(1)</script>',
@@ -357,7 +353,6 @@ describe('Phase 10 — Production Regression, Architecture & Security Audit', ()
       })
     ).rejects.toThrow();
 
-    // 3. Cross-origin CSRF rejection across protected mutation endpoints
     const validCookie = createSignedSessionCookieValue({
       sessionId: 'sess-csrf-test',
       userId: 'admin-1',
@@ -514,27 +509,27 @@ describe('Phase 10 — Production Regression, Architecture & Security Audit', ()
 
     expect(screen.getByText('Full-Stack & AI Innovator')).toBeInTheDocument();
 
-    // Navigate to Portfolio tab
+    // Navigate to Projects tab
     const navButtons = container.querySelectorAll('[data-nav-link]');
-    const portfolioBtn = Array.from(navButtons).find(
-      (btn) => btn.textContent?.trim() === 'Portfolio'
+    const projectsBtn = Array.from(navButtons).find(
+      (btn) => btn.textContent?.trim() === 'Projects'
     );
-    fireEvent.click(portfolioBtn!);
+    fireEvent.click(projectsBtn!);
 
     expect(screen.getByText('Quantum Vision Engine')).toBeInTheDocument();
     expect(
       screen.queryByText('Stealth Internal Prototype')
     ).not.toBeInTheDocument();
 
-    // Navigate to Resume tab and verify reordered Skills (WordPress now first)
-    const resumeBtn = Array.from(navButtons).find(
-      (btn) => btn.textContent?.trim() === 'Resume'
+    // Navigate to Skills tab and verify reordered Skills
+    const skillsBtn = Array.from(navButtons).find(
+      (btn) => btn.textContent?.trim() === 'Skills'
     );
-    fireEvent.click(resumeBtn!);
+    fireEvent.click(skillsBtn!);
 
     const skillHeadings = container.querySelectorAll(
       '.skills-item .title-wrapper h5'
     );
-    expect(skillHeadings[0]?.textContent).toBe('WordPress');
+    expect(skillHeadings[0]?.textContent).toBe('Git & GitHub');
   });
 });

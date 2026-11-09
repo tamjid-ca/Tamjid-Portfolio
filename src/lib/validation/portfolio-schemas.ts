@@ -3,6 +3,7 @@ import { stripMongoOperators } from '@/lib/security/sanitize';
 
 export const ionIconNameSchema = z.enum([
   'chevron-down',
+  'chevron-forward-outline',
   'mail-outline',
   'phone-portrait-outline',
   'calendar-outline',
@@ -16,13 +17,33 @@ export const ionIconNameSchema = z.enum([
   'paper-plane',
   'sunny-outline',
   'moon-outline',
+  'code-slash-outline',
+  'globe-outline',
+  'hardware-chip-outline',
+  'terminal-outline',
+  'layers-outline',
+  'color-palette-outline',
+  'rocket-outline',
+  'git-branch-outline',
+  'document-text-outline',
+  'link-outline',
+  'open-outline',
+  'information-circle-outline',
+  'share-social-outline',
+  'menu-outline',
+  'trophy-outline',
+  'ribbon-outline',
+  'download-outline',
 ]);
 
 export const portfolioPageSlugSchema = z.enum([
+  'home',
   'about',
-  'resume',
+  'education',
+  'experience',
   'portfolio',
-  'blog',
+  'skills',
+  'resume',
   'contact',
 ]);
 
@@ -66,6 +87,7 @@ export const siteSettingsInputSchema = z.object({
 export const profileInputSchema = z.object({
   fullName: z.string().trim().min(1).max(140),
   professionalTitle: z.string().trim().min(1).max(140),
+  taglineRoles: z.array(z.string().trim().min(1).max(100)).max(12).optional(),
   avatarUrl: safeUrlOrPathSchema,
   avatarPublicId: z.string().trim().max(255).optional(),
   avatarAlt: z.string().trim().min(1).max(160),
@@ -75,19 +97,29 @@ export const profileInputSchema = z.object({
   birthdayDisplay: z.string().trim().min(1).max(80),
   birthdayDateTime: z.string().trim().min(1).max(40),
   location: z.string().trim().min(1).max(120),
-  showContactsLabel: z.string().trim().min(1).max(60),
-  aboutHeading: z.string().trim().min(1).max(100),
+  lastUpdatedDisplay: z.string().trim().max(80).optional().default('November 2026'),
+  showContactsLabel: z.string().trim().min(1).max(60).default('Show Contacts'),
+  aboutHeading: z.string().trim().min(1).max(100).default('About'),
   aboutParagraphs: z.array(z.string().trim().min(1).max(2000)).min(1).max(15),
-  servicesHeading: z.string().trim().min(1).max(100),
-  testimonialsHeading: z.string().trim().min(1).max(100),
-  clientsHeading: z.string().trim().min(1).max(100),
-  resumeHeading: z.string().trim().min(1).max(100),
-  educationHeading: z.string().trim().min(1).max(100),
-  experienceHeading: z.string().trim().min(1).max(100),
-  skillsHeading: z.string().trim().min(1).max(100),
-  portfolioHeading: z.string().trim().min(1).max(100),
-  blogHeading: z.string().trim().min(1).max(100),
-  contactHeading: z.string().trim().min(1).max(100),
+  interestsHeading: z.string().trim().min(1).max(100).default('Interests'),
+  educationHeading: z.string().trim().min(1).max(100).default('Education'),
+  certificationsHeading: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .default('Online Certification'),
+  experienceHeading: z.string().trim().min(1).max(100).default('Experience'),
+  achievementsHeading: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .default('Competitions & Achievements'),
+  portfolioHeading: z.string().trim().min(1).max(100).default('Projects'),
+  skillsHeading: z.string().trim().min(1).max(100).default('Skills'),
+  resumeHeading: z.string().trim().min(1).max(100).default('Resume & Links'),
+  contactHeading: z.string().trim().min(1).max(100).default('Contact'),
 });
 
 export const socialLinkInputSchema = z.object({
@@ -106,36 +138,10 @@ export const navigationItemInputSchema = z.object({
   isDefault: z.boolean().default(false),
 });
 
-export const serviceInputSchema = z.object({
+export const interestInputSchema = z.object({
   title: z.string().trim().min(1).max(120),
-  description: z.string().trim().min(1).max(600),
-  iconUrl: safeUrlOrPathSchema,
-  iconPublicId: z.string().trim().max(255).optional(),
-  iconAlt: z.string().trim().min(1).max(120),
-  displayOrder: z.number().int().min(0).default(0),
-  visible: z.boolean().default(true),
-});
-
-export const testimonialInputSchema = z.object({
-  clientName: z.string().trim().min(1).max(120),
-  company: z.string().trim().max(120).optional(),
-  designation: z.string().trim().max(120).optional(),
-  avatarUrl: safeUrlOrPathSchema,
-  avatarPublicId: z.string().trim().max(255).optional(),
-  avatarAlt: z.string().trim().min(1).max(120),
-  text: z.string().trim().min(1).max(2000),
-  dateDisplay: z.string().trim().min(1).max(60),
-  dateISO: z.string().trim().min(1).max(40),
-  displayOrder: z.number().int().min(0).default(0),
-  status: publicationStatusSchema.default('published'),
-});
-
-export const clientLogoInputSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  logoUrl: safeUrlOrPathSchema,
-  logoPublicId: z.string().trim().max(255).optional(),
-  logoAlt: z.string().trim().min(1).max(120),
-  websiteUrl: safeUrlOrPathSchema,
+  iconName: ionIconNameSchema.default('code-slash-outline'),
+  iconColor: z.string().trim().max(40).optional(),
   displayOrder: z.number().int().min(0).default(0),
   visible: z.boolean().default(true),
 });
@@ -146,15 +152,29 @@ export const educationInputSchema = z.object({
   department: z.string().trim().max(160).optional(),
   dateRange: z.string().trim().max(80),
   description: z.string().trim().max(1200),
+  websiteUrl: safeUrlOrPathSchema.optional(),
   logoUrl: safeUrlOrPathSchema.optional(),
   logoPublicId: z.string().trim().max(255).optional(),
   displayOrder: z.number().int().min(0).default(0),
   visible: z.boolean().default(true),
 });
 
+export const certificationInputSchema = z.object({
+  title: z.string().trim().min(1).max(180),
+  issuer: z.string().trim().min(1).max(160),
+  dateDisplay: z.string().trim().max(80).optional().default(''),
+  imageUrl: safeUrlOrPathSchema.optional().default(''),
+  imagePublicId: z.string().trim().max(255).optional(),
+  imageAlt: z.string().trim().max(160).optional().default(''),
+  verificationUrl: safeUrlOrPathSchema.optional(),
+  displayOrder: z.number().int().min(0).default(0),
+  status: publicationStatusSchema.default('published'),
+});
+
 export const experienceInputSchema = z.object({
   position: z.string().trim().min(1).max(160),
   company: z.string().trim().max(160).optional(),
+  companyUrl: safeUrlOrPathSchema.optional(),
   employmentType: z.string().trim().max(80).optional(),
   location: z.string().trim().max(120).optional(),
   dateRange: z.string().trim().max(80),
@@ -174,6 +194,8 @@ export const skillInputSchema = z.object({
   percentageValue: z.number().min(0).max(100),
   percentageLabel: z.string().trim().min(1).max(20),
   iconName: z.string().trim().max(80).optional(),
+  logoUrl: safeUrlOrPathSchema.optional(),
+  logoPublicId: z.string().trim().max(255).optional(),
   displayOrder: z.number().int().min(0).default(0),
   visible: z.boolean().default(true),
 });
@@ -216,27 +238,15 @@ export const projectInputSchema = z.object({
   status: publicationStatusSchema.default('published'),
 });
 
-export const blogPostInputSchema = z.object({
-  title: z.string().trim().min(1).max(180),
-  slug: z
-    .string()
-    .trim()
-    .min(1)
-    .max(180)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
-      message: 'Slug must contain lowercase letters, numbers, and hyphens.',
-    }),
-  category: z.string().trim().min(1).max(80),
-  publishedDateDisplay: z.string().trim().min(1).max(60),
-  publishedDateISO: z.string().trim().min(1).max(40),
-  excerpt: z.string().trim().min(1).max(600),
-  content: z.string().trim().max(25000).optional(),
-  bannerUrl: safeUrlOrPathSchema,
-  bannerPublicId: z.string().trim().max(255).optional(),
-  bannerAlt: z.string().trim().min(1).max(160),
-  externalUrl: safeUrlOrPathSchema,
+export const resumeDocumentInputSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  description: z.string().trim().min(1).max(400),
+  fileUrl: safeUrlOrPathSchema,
+  filePublicId: z.string().trim().max(255).optional(),
+  downloadUrl: safeUrlOrPathSchema.optional(),
+  iconName: ionIconNameSchema.default('document-text-outline'),
   displayOrder: z.number().int().min(0).default(0),
-  status: publicationStatusSchema.default('published'),
+  visible: z.boolean().default(true),
 });
 
 const noScriptTag = (val: string) =>
@@ -260,6 +270,7 @@ export const contactMessageInputSchema = z.object({
 
 export const mediaAssetInputSchema = z.object({
   publicId: z.string().trim().min(1).max(255),
+  assetId: z.string().trim().max(120).optional(),
   url: safeUrlOrPathSchema,
   secureUrl: safeUrlOrPathSchema,
   folder: z.string().trim().min(1).max(180).default('tamjid-portfolio'),
@@ -279,15 +290,14 @@ export type SiteSettingsInput = z.infer<typeof siteSettingsInputSchema>;
 export type ProfileInput = z.infer<typeof profileInputSchema>;
 export type SocialLinkInput = z.infer<typeof socialLinkInputSchema>;
 export type NavigationItemInput = z.infer<typeof navigationItemInputSchema>;
-export type ServiceInput = z.infer<typeof serviceInputSchema>;
-export type TestimonialInput = z.infer<typeof testimonialInputSchema>;
-export type ClientLogoInput = z.infer<typeof clientLogoInputSchema>;
+export type InterestInput = z.infer<typeof interestInputSchema>;
 export type EducationInput = z.infer<typeof educationInputSchema>;
+export type CertificationInput = z.infer<typeof certificationInputSchema>;
 export type ExperienceInput = z.infer<typeof experienceInputSchema>;
 export type SkillInput = z.infer<typeof skillInputSchema>;
 export type AchievementInput = z.infer<typeof achievementInputSchema>;
 export type ProjectInput = z.infer<typeof projectInputSchema>;
-export type BlogPostInput = z.infer<typeof blogPostInputSchema>;
+export type ResumeDocumentInput = z.infer<typeof resumeDocumentInputSchema>;
 export type ContactMessageInput = z.infer<typeof contactMessageInputSchema>;
 export type MediaAssetInput = z.infer<typeof mediaAssetInputSchema>;
 

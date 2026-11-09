@@ -13,36 +13,35 @@ import {
 import { loadEnvFiles } from '@/lib/mongodb/load-env';
 import { escapeRegex, stripMongoOperators } from '@/lib/security/sanitize';
 import {
-  blogPostInputSchema,
+  certificationInputSchema,
   contactMessageInputSchema,
   educationInputSchema,
   experienceInputSchema,
+  interestInputSchema,
   navigationItemInputSchema,
   profileInputSchema,
   projectInputSchema,
-  serviceInputSchema,
+  resumeDocumentInputSchema,
   siteSettingsInputSchema,
   skillInputSchema,
   socialLinkInputSchema,
-  testimonialInputSchema,
   validateAndSanitize,
 } from '@/lib/validation/portfolio-schemas';
 import {
   AchievementModel,
-  BlogPostModel,
-  ClientLogoModel,
+  CertificationModel,
   ContactMessageModel,
   EducationModel,
   ExperienceModel,
+  InterestModel,
   MediaAssetModel,
   NavigationItemModel,
   ProfileModel,
   ProjectModel,
-  ServiceModel,
+  ResumeDocumentModel,
   SiteSettingsModel,
   SkillModel,
   SocialLinkModel,
-  TestimonialModel,
 } from '@/models';
 import { seedDatabase } from '@/seed/seed-database';
 import { V1_PORTFOLIO_SEED_DATA } from '@/seed/v1-portfolio-data';
@@ -377,7 +376,7 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
       );
     });
 
-    it('validates all V1 seed entities against their Zod schemas without errors', () => {
+    it('validates all seed entities against their Zod schemas without errors', () => {
       expect(() =>
         validateAndSanitize(
           siteSettingsInputSchema,
@@ -398,19 +397,19 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
           validateAndSanitize(navigationItemInputSchema, nav)
         ).not.toThrow();
       }
-      for (const service of V1_PORTFOLIO_SEED_DATA.services) {
+      for (const interest of V1_PORTFOLIO_SEED_DATA.interests) {
         expect(() =>
-          validateAndSanitize(serviceInputSchema, service)
-        ).not.toThrow();
-      }
-      for (const testimonial of V1_PORTFOLIO_SEED_DATA.testimonials) {
-        expect(() =>
-          validateAndSanitize(testimonialInputSchema, testimonial)
+          validateAndSanitize(interestInputSchema, interest)
         ).not.toThrow();
       }
       for (const edu of V1_PORTFOLIO_SEED_DATA.education) {
         expect(() =>
           validateAndSanitize(educationInputSchema, edu)
+        ).not.toThrow();
+      }
+      for (const cert of V1_PORTFOLIO_SEED_DATA.certifications) {
+        expect(() =>
+          validateAndSanitize(certificationInputSchema, cert)
         ).not.toThrow();
       }
       for (const exp of V1_PORTFOLIO_SEED_DATA.experience) {
@@ -428,9 +427,9 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
           validateAndSanitize(projectInputSchema, project)
         ).not.toThrow();
       }
-      for (const post of V1_PORTFOLIO_SEED_DATA.blogPosts) {
+      for (const doc of V1_PORTFOLIO_SEED_DATA.resumeDocuments) {
         expect(() =>
-          validateAndSanitize(blogPostInputSchema, post)
+          validateAndSanitize(resumeDocumentInputSchema, doc)
         ).not.toThrow();
       }
     });
@@ -468,42 +467,36 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
   });
 
   describe('3. Mongoose Models & Schema Indexes', () => {
-    it('validates documents and registers compound indexes across all 15 models', () => {
+    it('validates documents and registers compound indexes across all 14 portfolio models', () => {
       const models = [
         SiteSettingsModel,
         ProfileModel,
         SocialLinkModel,
         NavigationItemModel,
-        ServiceModel,
-        TestimonialModel,
-        ClientLogoModel,
+        InterestModel,
         EducationModel,
+        CertificationModel,
         ExperienceModel,
         SkillModel,
         AchievementModel,
         ProjectModel,
-        BlogPostModel,
+        ResumeDocumentModel,
         ContactMessageModel,
         MediaAssetModel,
       ];
-      expect(models).toHaveLength(15);
+      expect(models).toHaveLength(14);
 
       const projectIndexes = ProjectModel.schema.indexes();
       expect(projectIndexes.length).toBeGreaterThanOrEqual(2);
 
       const contactIndexes = ContactMessageModel.schema.indexes();
       expect(contactIndexes).toEqual(
-        expect.arrayContaining([[{ isRead: 1, createdAt: -1 }, expect.any(Object)]])
+        expect.arrayContaining([
+          [{ isRead: 1, createdAt: -1 }, expect.any(Object)],
+        ])
       );
 
-      // Verify V1 empty Education placeholder item passes Mongoose schema validation
-      const placeholderEdu = new EducationModel(
-        V1_PORTFOLIO_SEED_DATA.education[1]
-      );
-      expect(placeholderEdu.validateSync()).toBeUndefined();
-
-      // Verify V1 JavaScript skill (value 90, label "60%") passes Mongoose schema validation
-      const jsSkill = new SkillModel(V1_PORTFOLIO_SEED_DATA.skills[2]);
+      const jsSkill = new SkillModel(V1_PORTFOLIO_SEED_DATA.skills[4]);
       expect(jsSkill.validateSync()).toBeUndefined();
       expect(jsSkill.percentageValue).toBe(90);
       expect(jsSkill.percentageLabel).toBe('60%');
@@ -525,15 +518,14 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
         profile: attachInMemoryStoreToModel(ProfileModel),
         socialLinks: attachInMemoryStoreToModel(SocialLinkModel),
         navigationItems: attachInMemoryStoreToModel(NavigationItemModel),
-        services: attachInMemoryStoreToModel(ServiceModel),
-        testimonials: attachInMemoryStoreToModel(TestimonialModel),
-        clients: attachInMemoryStoreToModel(ClientLogoModel),
+        interests: attachInMemoryStoreToModel(InterestModel),
         education: attachInMemoryStoreToModel(EducationModel),
+        certifications: attachInMemoryStoreToModel(CertificationModel),
         experience: attachInMemoryStoreToModel(ExperienceModel),
         skills: attachInMemoryStoreToModel(SkillModel),
         achievements: attachInMemoryStoreToModel(AchievementModel),
         projects: attachInMemoryStoreToModel(ProjectModel),
-        blogPosts: attachInMemoryStoreToModel(BlogPostModel),
+        resumeDocuments: attachInMemoryStoreToModel(ResumeDocumentModel),
         contactMessages: attachInMemoryStoreToModel(ContactMessageModel),
         mediaAssets: attachInMemoryStoreToModel(MediaAssetModel),
       };
@@ -546,7 +538,7 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
       });
     });
 
-    it('seeds all V1 portfolio entities idempotently without duplicating records on repeated runs', async () => {
+    it('seeds all portfolio entities idempotently without duplicating records on repeated runs', async () => {
       const firstRun = await seedDatabase({
         uri: 'mongodb://127.0.0.1:27017/tamjid-seed-test',
       });
@@ -558,25 +550,24 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
       expect(stores.siteSettings.size).toBe(1);
       expect(stores.profile.size).toBe(1);
       expect(stores.socialLinks.size).toBe(3);
-      expect(stores.navigationItems.size).toBe(5);
-      expect(stores.services.size).toBe(4);
-      expect(stores.testimonials.size).toBe(4);
-      expect(stores.clients.size).toBe(6);
-      expect(stores.education.size).toBe(3);
+      expect(stores.navigationItems.size).toBe(8);
+      expect(stores.interests.size).toBe(8);
+      expect(stores.education.size).toBe(1);
+      expect(stores.certifications.size).toBe(2);
       expect(stores.experience.size).toBe(3);
-      expect(stores.skills.size).toBe(4);
+      expect(stores.skills.size).toBe(8);
+      expect(stores.achievements.size).toBe(1);
       expect(stores.projects.size).toBe(9);
-      expect(stores.blogPosts.size).toBe(4);
+      expect(stores.resumeDocuments.size).toBe(2);
 
       const publicData = await portfolioService.getPublicPortfolioData();
       expect(publicData.profile.fullName).toBe('MD. Tamjid Hossain');
-      expect(publicData.profile.location).toBe('Canda');
+      expect(publicData.profile.location).toBe('Calgary, AB, Canada');
       expect(publicData.profile.birthdayDisplay).toBe('March 19, 2015');
-      expect(publicData.profile.birthdayDateTime).toBe('1982-06-23');
-      expect(publicData.education).toHaveLength(3);
-      expect(publicData.education[1]?.institution).toBe('');
-      expect(publicData.skills[2]?.percentageValue).toBe(90);
-      expect(publicData.skills[2]?.percentageLabel).toBe('60%');
+      expect(publicData.profile.birthdayDateTime).toBe('2015-03-19');
+      expect(publicData.education).toHaveLength(1);
+      expect(publicData.skills[4]?.percentageValue).toBe(90);
+      expect(publicData.skills[4]?.percentageLabel).toBe('60%');
       expect(publicData.projects).toHaveLength(9);
       expect(publicData.projectCategories).toEqual([
         'All',
@@ -644,9 +635,9 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
       // Delete the project
       const deleted = await portfolioService.deleteProject(createdDraft.id);
       expect(deleted).toBe(true);
-      expect((await portfolioService.getPublicPortfolioData()).projects).toHaveLength(
-        9
-      );
+      expect(
+        (await portfolioService.getPublicPortfolioData()).projects
+      ).toHaveLength(9);
     });
 
     it('enforces reference-safe media deletion when a MediaAsset is still used by content', async () => {
@@ -717,7 +708,6 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
       expect(payload.persisted).toBe(true);
       expect(stores.contactMessages.size).toBe(1);
 
-      // Verify invalid contact submission returns 400
       const invalidReq = new Request(
         'http://localhost:3000/api/public/contact',
         {
@@ -734,7 +724,7 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
       expect(invalidRes.status).toBe(400);
     });
 
-    it('falls back to V1 seed data when database is disconnected', async () => {
+    it('falls back to seed data when database is disconnected', async () => {
       Object.defineProperty(mongoose.connection, 'readyState', {
         value: 0,
         configurable: true,

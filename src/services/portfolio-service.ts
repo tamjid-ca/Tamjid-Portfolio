@@ -5,55 +5,52 @@ import {
 } from '@/lib/cache/revalidate';
 import {
   achievementInputSchema,
-  blogPostInputSchema,
-  clientLogoInputSchema,
+  certificationInputSchema,
   educationInputSchema,
   experienceInputSchema,
+  interestInputSchema,
   mediaAssetInputSchema,
   navigationItemInputSchema,
   profileInputSchema,
   projectInputSchema,
   reorderItemsInputSchema,
-  serviceInputSchema,
+  resumeDocumentInputSchema,
   siteSettingsInputSchema,
   skillInputSchema,
   socialLinkInputSchema,
-  testimonialInputSchema,
   validateAndSanitize,
 } from '@/lib/validation/portfolio-schemas';
 import {
   achievementRepository,
-  blogPostRepository,
-  clientLogoRepository,
+  certificationRepository,
   educationRepository,
   experienceRepository,
+  interestRepository,
   mediaAssetRepository,
   navigationItemRepository,
   profileRepository,
   projectRepository,
-  serviceRepository,
+  resumeDocumentRepository,
   siteSettingsRepository,
   skillRepository,
   socialLinkRepository,
-  testimonialRepository,
 } from '@/repositories';
 import { V1_PORTFOLIO_SEED_DATA } from '@/seed/v1-portfolio-data';
 import type {
   AchievementDTO,
-  BlogPostDTO,
-  ClientLogoDTO,
+  CertificationDTO,
   EducationDTO,
   ExperienceDTO,
+  InterestDTO,
   MediaAssetDTO,
   NavigationItemDTO,
   PortfolioDataDTO,
   ProfileDTO,
   ProjectDTO,
-  ServiceDTO,
+  ResumeDocumentDTO,
   SiteSettingsDTO,
   SkillDTO,
   SocialLinkDTO,
-  TestimonialDTO,
 } from '@/types/portfolio';
 
 export class MediaAssetInUseError extends Error {
@@ -122,53 +119,55 @@ export const portfolioService = {
         profile,
         socialLinks,
         navigationItems,
-        services,
-        testimonials,
-        clients,
+        interests,
         education,
+        certifications,
         experience,
-        skills,
         achievements,
         projects,
-        blogPosts,
+        skills,
+        resumeDocuments,
       ] = await Promise.all([
         siteSettingsRepository.get(),
         profileRepository.get(),
         socialLinkRepository.findPublic(),
         navigationItemRepository.findPublic(),
-        serviceRepository.findPublic(),
-        testimonialRepository.findPublic(),
-        clientLogoRepository.findPublic(),
+        interestRepository.findPublic(),
         educationRepository.findPublic(),
+        certificationRepository.findPublic(),
         experienceRepository.findPublic(),
-        skillRepository.findPublic(),
         achievementRepository.findPublic(),
         projectRepository.findPublic(),
-        blogPostRepository.findPublic(),
+        skillRepository.findPublic(),
+        resumeDocumentRepository.findPublic(),
       ]);
 
       if (!siteSettings || !profile) {
         return cloneSeedPortfolioData();
       }
 
+      const fallback = cloneSeedPortfolioData();
+
       return {
         siteSettings,
-        profile,
+        profile: {
+          ...fallback.profile,
+          ...profile,
+        },
         socialLinks,
         navigationItems:
           navigationItems.length > 0
             ? navigationItems
-            : cloneSeedPortfolioData().navigationItems,
-        services,
-        testimonials,
-        clients,
+            : fallback.navigationItems,
+        interests,
         education,
+        certifications,
         experience,
-        skills,
         achievements,
         projects,
         projectCategories: deriveProjectCategories(projects),
-        blogPosts,
+        skills,
+        resumeDocuments,
       };
     } catch {
       return cloneSeedPortfolioData();
@@ -186,48 +185,51 @@ export const portfolioService = {
       profile,
       socialLinks,
       navigationItems,
-      services,
-      testimonials,
-      clients,
+      interests,
       education,
+      certifications,
       experience,
-      skills,
       achievements,
       projects,
-      blogPosts,
+      skills,
+      resumeDocuments,
     ] = await Promise.all([
       siteSettingsRepository.get(),
       profileRepository.get(),
       socialLinkRepository.findAll(),
       navigationItemRepository.findAll(),
-      serviceRepository.findAll(),
-      testimonialRepository.findAll(),
-      clientLogoRepository.findAll(),
+      interestRepository.findAll(),
       educationRepository.findAll(),
+      certificationRepository.findAll(),
       experienceRepository.findAll(),
-      skillRepository.findAll(),
       achievementRepository.findAll(),
       projectRepository.findAll(),
-      blogPostRepository.findAll(),
+      skillRepository.findAll(),
+      resumeDocumentRepository.findAll(),
     ]);
 
     const fallback = cloneSeedPortfolioData();
 
     return {
       siteSettings: siteSettings ?? fallback.siteSettings,
-      profile: profile ?? fallback.profile,
+      profile: profile
+        ? {
+            ...fallback.profile,
+            ...profile,
+          }
+        : fallback.profile,
       socialLinks,
-      navigationItems,
-      services,
-      testimonials,
-      clients,
+      navigationItems:
+        navigationItems.length > 0 ? navigationItems : fallback.navigationItems,
+      interests,
       education,
+      certifications,
       experience,
-      skills,
       achievements,
       projects,
       projectCategories: deriveProjectCategories(projects),
-      blogPosts,
+      skills,
+      resumeDocuments,
     };
   },
 
@@ -301,84 +303,28 @@ export const portfolioService = {
     return deleted;
   },
 
-  async createService(rawInput: unknown): Promise<ServiceDTO> {
-    const validated = validateAndSanitize(serviceInputSchema, rawInput);
-    const created = await serviceRepository.create(validated);
+  async createInterest(rawInput: unknown): Promise<InterestDTO> {
+    const validated = validateAndSanitize(interestInputSchema, rawInput);
+    const created = await interestRepository.create(validated);
     revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.ABOUT]);
     return created;
   },
 
-  async updateService(
+  async updateInterest(
     id: string,
     rawInput: unknown
-  ): Promise<ServiceDTO | null> {
+  ): Promise<InterestDTO | null> {
     const validated = validateAndSanitize(
-      serviceInputSchema.partial(),
+      interestInputSchema.partial(),
       rawInput
     );
-    const updated = await serviceRepository.updateById(id, validated);
+    const updated = await interestRepository.updateById(id, validated);
     revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.ABOUT]);
     return updated;
   },
 
-  async deleteService(id: string): Promise<boolean> {
-    const deleted = await serviceRepository.deleteById(id);
-    if (deleted) {
-      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.ABOUT]);
-    }
-    return deleted;
-  },
-
-  async createTestimonial(rawInput: unknown): Promise<TestimonialDTO> {
-    const validated = validateAndSanitize(testimonialInputSchema, rawInput);
-    const created = await testimonialRepository.create(validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.ABOUT]);
-    return created;
-  },
-
-  async updateTestimonial(
-    id: string,
-    rawInput: unknown
-  ): Promise<TestimonialDTO | null> {
-    const validated = validateAndSanitize(
-      testimonialInputSchema.partial(),
-      rawInput
-    );
-    const updated = await testimonialRepository.updateById(id, validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.ABOUT]);
-    return updated;
-  },
-
-  async deleteTestimonial(id: string): Promise<boolean> {
-    const deleted = await testimonialRepository.deleteById(id);
-    if (deleted) {
-      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.ABOUT]);
-    }
-    return deleted;
-  },
-
-  async createClientLogo(rawInput: unknown): Promise<ClientLogoDTO> {
-    const validated = validateAndSanitize(clientLogoInputSchema, rawInput);
-    const created = await clientLogoRepository.create(validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.ABOUT]);
-    return created;
-  },
-
-  async updateClientLogo(
-    id: string,
-    rawInput: unknown
-  ): Promise<ClientLogoDTO | null> {
-    const validated = validateAndSanitize(
-      clientLogoInputSchema.partial(),
-      rawInput
-    );
-    const updated = await clientLogoRepository.updateById(id, validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.ABOUT]);
-    return updated;
-  },
-
-  async deleteClientLogo(id: string): Promise<boolean> {
-    const deleted = await clientLogoRepository.deleteById(id);
+  async deleteInterest(id: string): Promise<boolean> {
+    const deleted = await interestRepository.deleteById(id);
     if (deleted) {
       revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.ABOUT]);
     }
@@ -388,7 +334,7 @@ export const portfolioService = {
   async createEducation(rawInput: unknown): Promise<EducationDTO> {
     const validated = validateAndSanitize(educationInputSchema, rawInput);
     const created = await educationRepository.create(validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EDUCATION]);
     return created;
   },
 
@@ -401,14 +347,42 @@ export const portfolioService = {
       rawInput
     );
     const updated = await educationRepository.updateById(id, validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EDUCATION]);
     return updated;
   },
 
   async deleteEducation(id: string): Promise<boolean> {
     const deleted = await educationRepository.deleteById(id);
     if (deleted) {
-      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EDUCATION]);
+    }
+    return deleted;
+  },
+
+  async createCertification(rawInput: unknown): Promise<CertificationDTO> {
+    const validated = validateAndSanitize(certificationInputSchema, rawInput);
+    const created = await certificationRepository.create(validated);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EDUCATION]);
+    return created;
+  },
+
+  async updateCertification(
+    id: string,
+    rawInput: unknown
+  ): Promise<CertificationDTO | null> {
+    const validated = validateAndSanitize(
+      certificationInputSchema.partial(),
+      rawInput
+    );
+    const updated = await certificationRepository.updateById(id, validated);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EDUCATION]);
+    return updated;
+  },
+
+  async deleteCertification(id: string): Promise<boolean> {
+    const deleted = await certificationRepository.deleteById(id);
+    if (deleted) {
+      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EDUCATION]);
     }
     return deleted;
   },
@@ -416,7 +390,7 @@ export const portfolioService = {
   async createExperience(rawInput: unknown): Promise<ExperienceDTO> {
     const validated = validateAndSanitize(experienceInputSchema, rawInput);
     const created = await experienceRepository.create(validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EXPERIENCE]);
     return created;
   },
 
@@ -429,14 +403,14 @@ export const portfolioService = {
       rawInput
     );
     const updated = await experienceRepository.updateById(id, validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EXPERIENCE]);
     return updated;
   },
 
   async deleteExperience(id: string): Promise<boolean> {
     const deleted = await experienceRepository.deleteById(id);
     if (deleted) {
-      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EXPERIENCE]);
     }
     return deleted;
   },
@@ -444,21 +418,21 @@ export const portfolioService = {
   async createSkill(rawInput: unknown): Promise<SkillDTO> {
     const validated = validateAndSanitize(skillInputSchema, rawInput);
     const created = await skillRepository.create(validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.SKILLS]);
     return created;
   },
 
   async updateSkill(id: string, rawInput: unknown): Promise<SkillDTO | null> {
     const validated = validateAndSanitize(skillInputSchema.partial(), rawInput);
     const updated = await skillRepository.updateById(id, validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.SKILLS]);
     return updated;
   },
 
   async deleteSkill(id: string): Promise<boolean> {
     const deleted = await skillRepository.deleteById(id);
     if (deleted) {
-      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.SKILLS]);
     }
     return deleted;
   },
@@ -466,7 +440,7 @@ export const portfolioService = {
   async createAchievement(rawInput: unknown): Promise<AchievementDTO> {
     const validated = validateAndSanitize(achievementInputSchema, rawInput);
     const created = await achievementRepository.create(validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EXPERIENCE]);
     return created;
   },
 
@@ -479,14 +453,14 @@ export const portfolioService = {
       rawInput
     );
     const updated = await achievementRepository.updateById(id, validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EXPERIENCE]);
     return updated;
   },
 
   async deleteAchievement(id: string): Promise<boolean> {
     const deleted = await achievementRepository.deleteById(id);
     if (deleted) {
-      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.EXPERIENCE]);
     }
     return deleted;
   },
@@ -534,19 +508,46 @@ export const portfolioService = {
     revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.PROJECTS]);
   },
 
+  async createResumeDocument(rawInput: unknown): Promise<ResumeDocumentDTO> {
+    const validated = validateAndSanitize(resumeDocumentInputSchema, rawInput);
+    const created = await resumeDocumentRepository.create(validated);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+    return created;
+  },
+
+  async updateResumeDocument(
+    id: string,
+    rawInput: unknown
+  ): Promise<ResumeDocumentDTO | null> {
+    const validated = validateAndSanitize(
+      resumeDocumentInputSchema.partial(),
+      rawInput
+    );
+    const updated = await resumeDocumentRepository.updateById(id, validated);
+    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+    return updated;
+  },
+
+  async deleteResumeDocument(id: string): Promise<boolean> {
+    const deleted = await resumeDocumentRepository.deleteById(id);
+    if (deleted) {
+      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
+    }
+    return deleted;
+  },
+
   async reorderCollection(
     collection:
       | 'socialLinks'
       | 'navigationItems'
-      | 'services'
-      | 'testimonials'
-      | 'clients'
+      | 'interests'
       | 'education'
+      | 'certifications'
       | 'experience'
       | 'skills'
       | 'achievements'
       | 'projects'
-      | 'blogPosts',
+      | 'resumeDocuments',
     rawInput: unknown
   ): Promise<void> {
     const { orderedIds } = validateAndSanitize(
@@ -556,47 +557,18 @@ export const portfolioService = {
     const repoMap = {
       socialLinks: socialLinkRepository,
       navigationItems: navigationItemRepository,
-      services: serviceRepository,
-      testimonials: testimonialRepository,
-      clients: clientLogoRepository,
+      interests: interestRepository,
       education: educationRepository,
+      certifications: certificationRepository,
       experience: experienceRepository,
       skills: skillRepository,
       achievements: achievementRepository,
       projects: projectRepository,
-      blogPosts: blogPostRepository,
+      resumeDocuments: resumeDocumentRepository,
     } as const;
 
     await repoMap[collection].reorder(orderedIds);
     revalidatePortfolioCache();
-  },
-
-  async createBlogPost(rawInput: unknown): Promise<BlogPostDTO> {
-    const validated = validateAndSanitize(blogPostInputSchema, rawInput);
-    const created = await blogPostRepository.create(validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.BLOG]);
-    return created;
-  },
-
-  async updateBlogPost(
-    id: string,
-    rawInput: unknown
-  ): Promise<BlogPostDTO | null> {
-    const validated = validateAndSanitize(
-      blogPostInputSchema.partial(),
-      rawInput
-    );
-    const updated = await blogPostRepository.updateById(id, validated);
-    revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.BLOG]);
-    return updated;
-  },
-
-  async deleteBlogPost(id: string): Promise<boolean> {
-    const deleted = await blogPostRepository.deleteById(id);
-    if (deleted) {
-      revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.BLOG]);
-    }
-    return deleted;
   },
 
   async registerMediaAsset(rawInput: unknown): Promise<MediaAssetDTO> {

@@ -1,5 +1,6 @@
 export type IonIconName =
   | 'chevron-down'
+  | 'chevron-forward-outline'
   | 'mail-outline'
   | 'phone-portrait-outline'
   | 'calendar-outline'
@@ -12,16 +13,37 @@ export type IonIconName =
   | 'eye-outline'
   | 'paper-plane'
   | 'sunny-outline'
-  | 'moon-outline';
+  | 'moon-outline'
+  | 'code-slash-outline'
+  | 'globe-outline'
+  | 'hardware-chip-outline'
+  | 'terminal-outline'
+  | 'layers-outline'
+  | 'color-palette-outline'
+  | 'rocket-outline'
+  | 'git-branch-outline'
+  | 'document-text-outline'
+  | 'link-outline'
+  | 'open-outline'
+  | 'information-circle-outline'
+  | 'share-social-outline'
+  | 'menu-outline'
+  | 'trophy-outline'
+  | 'ribbon-outline'
+  | 'download-outline';
 
 export type PortfolioPageSlug =
+  | 'home'
   | 'about'
-  | 'resume'
+  | 'education'
+  | 'experience'
   | 'portfolio'
-  | 'blog'
+  | 'skills'
+  | 'resume'
   | 'contact';
 
 export type PublicationStatus = 'published' | 'draft';
+export type ThemeMode = 'dark' | 'light';
 
 export interface SiteSettingsDTO {
   id: string;
@@ -29,7 +51,7 @@ export interface SiteSettingsDTO {
   siteDescription: string;
   faviconUrl: string;
   faviconPublicId?: string;
-  defaultTheme: 'dark' | 'light';
+  defaultTheme: ThemeMode;
   enableThemeToggle: boolean;
   enableThreeD: boolean;
   mapEmbedUrl: string;
@@ -38,12 +60,14 @@ export interface SiteSettingsDTO {
   googleScriptWebhookUrl?: string;
   seoKeywords: string[];
   ogImageUrl?: string;
+  ogImagePublicId?: string;
 }
 
 export interface ProfileDTO {
   id: string;
   fullName: string;
   professionalTitle: string;
+  taglineRoles?: string[];
   avatarUrl: string;
   avatarPublicId?: string;
   avatarAlt: string;
@@ -53,18 +77,18 @@ export interface ProfileDTO {
   birthdayDisplay: string;
   birthdayDateTime: string;
   location: string;
+  lastUpdatedDisplay?: string;
   showContactsLabel: string;
   aboutHeading: string;
   aboutParagraphs: string[];
-  servicesHeading: string;
-  testimonialsHeading: string;
-  clientsHeading: string;
-  resumeHeading: string;
+  interestsHeading: string;
   educationHeading: string;
+  certificationsHeading: string;
   experienceHeading: string;
-  skillsHeading: string;
+  achievementsHeading: string;
   portfolioHeading: string;
-  blogHeading: string;
+  skillsHeading: string;
+  resumeHeading: string;
   contactHeading: string;
 }
 
@@ -86,39 +110,11 @@ export interface NavigationItemDTO {
   isDefault: boolean;
 }
 
-export interface ServiceDTO {
+export interface InterestDTO {
   id: string;
   title: string;
-  description: string;
-  iconUrl: string;
-  iconPublicId?: string;
-  iconAlt: string;
-  displayOrder: number;
-  visible: boolean;
-}
-
-export interface TestimonialDTO {
-  id: string;
-  clientName: string;
-  company?: string;
-  designation?: string;
-  avatarUrl: string;
-  avatarPublicId?: string;
-  avatarAlt: string;
-  text: string;
-  dateDisplay: string;
-  dateISO: string;
-  displayOrder: number;
-  status: PublicationStatus;
-}
-
-export interface ClientLogoDTO {
-  id: string;
-  name: string;
-  logoUrl: string;
-  logoPublicId?: string;
-  logoAlt: string;
-  websiteUrl: string;
+  iconName: IonIconName;
+  iconColor?: string;
   displayOrder: number;
   visible: boolean;
 }
@@ -130,16 +126,31 @@ export interface EducationDTO {
   department?: string;
   dateRange: string;
   description: string;
+  websiteUrl?: string;
   logoUrl?: string;
   logoPublicId?: string;
   displayOrder: number;
   visible: boolean;
 }
 
+export interface CertificationDTO {
+  id: string;
+  title: string;
+  issuer: string;
+  dateDisplay?: string;
+  imageUrl?: string;
+  imagePublicId?: string;
+  imageAlt?: string;
+  verificationUrl?: string;
+  displayOrder: number;
+  status: PublicationStatus;
+}
+
 export interface ExperienceDTO {
   id: string;
   position: string;
   company?: string;
+  companyUrl?: string;
   employmentType?: string;
   location?: string;
   dateRange: string;
@@ -160,6 +171,8 @@ export interface SkillDTO {
   percentageValue: number;
   percentageLabel: string;
   iconName?: string;
+  logoUrl?: string;
+  logoPublicId?: string;
   displayOrder: number;
   visible: boolean;
 }
@@ -197,21 +210,16 @@ export interface ProjectDTO {
   status: PublicationStatus;
 }
 
-export interface BlogPostDTO {
+export interface ResumeDocumentDTO {
   id: string;
   title: string;
-  slug: string;
-  category: string;
-  publishedDateDisplay: string;
-  publishedDateISO: string;
-  excerpt: string;
-  content?: string;
-  bannerUrl: string;
-  bannerPublicId?: string;
-  bannerAlt: string;
-  externalUrl: string;
+  description: string;
+  fileUrl: string;
+  filePublicId?: string;
+  downloadUrl?: string;
+  iconName: IonIconName;
   displayOrder: number;
-  status: PublicationStatus;
+  visible: boolean;
 }
 
 export interface ContactMessageDTO {
@@ -227,6 +235,7 @@ export interface ContactMessageDTO {
 export interface MediaAssetDTO {
   id: string;
   publicId: string;
+  assetId?: string;
   url: string;
   secureUrl: string;
   folder: string;
@@ -237,6 +246,7 @@ export interface MediaAssetDTO {
   bytes: number;
   altText: string;
   createdAt: string;
+  referencedBy?: string[];
 }
 
 export interface PortfolioDataDTO {
@@ -244,14 +254,13 @@ export interface PortfolioDataDTO {
   profile: ProfileDTO;
   socialLinks: SocialLinkDTO[];
   navigationItems: NavigationItemDTO[];
-  services: ServiceDTO[];
-  testimonials: TestimonialDTO[];
-  clients: ClientLogoDTO[];
+  interests: InterestDTO[];
   education: EducationDTO[];
+  certifications: CertificationDTO[];
   experience: ExperienceDTO[];
-  skills: SkillDTO[];
   achievements: AchievementDTO[];
   projects: ProjectDTO[];
   projectCategories: string[];
-  blogPosts: BlogPostDTO[];
+  skills: SkillDTO[];
+  resumeDocuments: ResumeDocumentDTO[];
 }

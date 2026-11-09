@@ -11,20 +11,19 @@ import {
 import { disconnectFromDatabase } from '@/lib/mongodb/connection';
 import {
   AchievementModel,
-  BlogPostModel,
-  ClientLogoModel,
+  CertificationModel,
   ContactMessageModel,
   EducationModel,
   ExperienceModel,
+  InterestModel,
   MediaAssetModel,
   NavigationItemModel,
   ProfileModel,
   ProjectModel,
-  ServiceModel,
+  ResumeDocumentModel,
   SiteSettingsModel,
   SkillModel,
   SocialLinkModel,
-  TestimonialModel,
 } from '@/models';
 import { seedDatabase } from '@/seed/seed-database';
 import { V1_PORTFOLIO_SEED_DATA } from '@/seed/v1-portfolio-data';
@@ -230,15 +229,14 @@ describe('Phase 3 — Dynamic Public Portfolio', () => {
     attachInMemoryStoreToModel(ProfileModel);
     attachInMemoryStoreToModel(SocialLinkModel);
     attachInMemoryStoreToModel(NavigationItemModel);
-    attachInMemoryStoreToModel(ServiceModel);
-    attachInMemoryStoreToModel(TestimonialModel);
-    attachInMemoryStoreToModel(ClientLogoModel);
+    attachInMemoryStoreToModel(InterestModel);
     attachInMemoryStoreToModel(EducationModel);
+    attachInMemoryStoreToModel(CertificationModel);
     attachInMemoryStoreToModel(ExperienceModel);
     attachInMemoryStoreToModel(SkillModel);
     attachInMemoryStoreToModel(AchievementModel);
     attachInMemoryStoreToModel(ProjectModel);
-    attachInMemoryStoreToModel(BlogPostModel);
+    attachInMemoryStoreToModel(ResumeDocumentModel);
     attachInMemoryStoreToModel(ContactMessageModel);
     attachInMemoryStoreToModel(MediaAssetModel);
 
@@ -294,7 +292,6 @@ describe('Phase 3 — Dynamic Public Portfolio', () => {
   });
 
   it('renders server-fetched dynamic database updates across all public sections and respects draft/visibility rules', async () => {
-    // 1. Update Profile and add a published Achievement + custom Experience + new published Project + draft BlogPost
     await portfolioService.updateProfile({
       ...V1_PORTFOLIO_SEED_DATA.profile,
       professionalTitle: 'Python & Flutter Builder',
@@ -342,33 +339,19 @@ describe('Phase 3 — Dynamic Public Portfolio', () => {
       status: 'published',
     });
 
-    await portfolioService.createBlogPost({
-      title: 'Secret Draft Post',
-      slug: 'secret-draft-post',
-      category: 'Engineering',
-      publishedDateDisplay: 'Oct 30, 2026',
-      publishedDateISO: '2026-10-30',
-      excerpt: 'Draft excerpt that should stay hidden.',
-      bannerUrl: '/assets/images/my-avatar.jpg',
-      bannerAlt: 'Draft',
-      externalUrl: '#',
-      displayOrder: 0,
-      status: 'draft',
-    });
-
-    // 2. Render the async HomePage Server Component
+    // Render the async HomePage Server Component
     const pageElement = await HomePage();
     const { container } = render(pageElement);
 
-    // Verify dynamic profile title in Sidebar
+    // Verify dynamic profile title in Header Hero
     expect(screen.getByText('Python & Flutter Builder')).toBeInTheDocument();
 
-    // Navigate to Resume tab and verify new Experience & published Achievement (and exclusion of draft Achievement)
+    // Navigate to Experience tab and verify new Experience & published Achievement
     const navButtons = container.querySelectorAll('[data-nav-link]');
-    const resumeBtn = Array.from(navButtons).find(
-      (btn) => btn.textContent?.trim() === 'Resume'
+    const expBtn = Array.from(navButtons).find(
+      (btn) => btn.textContent?.trim() === 'Experience'
     );
-    fireEvent.click(resumeBtn!);
+    fireEvent.click(expBtn!);
 
     expect(
       screen.getByText('Junior Developer — ALCA Tech Club — Calgary')
@@ -380,11 +363,11 @@ describe('Phase 3 — Dynamic Public Portfolio', () => {
       screen.queryByText(/Draft Unpublished Award/)
     ).not.toBeInTheDocument();
 
-    // Navigate to Portfolio tab and verify new project + dynamic "Mobile Apps" filter category
-    const portfolioBtn = Array.from(navButtons).find(
-      (btn) => btn.textContent?.trim() === 'Portfolio'
+    // Navigate to Projects tab and verify new project + dynamic "Mobile Apps" filter category
+    const projectsBtn = Array.from(navButtons).find(
+      (btn) => btn.textContent?.trim() === 'Projects'
     );
-    fireEvent.click(portfolioBtn!);
+    fireEvent.click(projectsBtn!);
 
     expect(screen.getByText('Flutter Weather Hub')).toBeInTheDocument();
     const filterButtons = container.querySelectorAll('[data-filter-btn]');
@@ -399,9 +382,6 @@ describe('Phase 3 — Dynamic Public Portfolio', () => {
     );
     expect(activeProjects).toHaveLength(1);
     expect(activeProjects[0]?.textContent).toBe('Flutter Weather Hub');
-
-    // Verify Draft Blog Post is excluded from public Blog section
-    expect(screen.queryByText('Secret Draft Post')).not.toBeInTheDocument();
   });
 
   it('computes cache revalidation tags including portfolio-public and granular section tags', () => {

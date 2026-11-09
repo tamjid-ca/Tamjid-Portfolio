@@ -23,20 +23,19 @@ import {
   AchievementModel,
   AdminSessionModel,
   AdminUserModel,
-  BlogPostModel,
-  ClientLogoModel,
+  CertificationModel,
   ContactMessageModel,
   EducationModel,
   ExperienceModel,
+  InterestModel,
   MediaAssetModel,
   NavigationItemModel,
   ProfileModel,
   ProjectModel,
-  ServiceModel,
+  ResumeDocumentModel,
   SiteSettingsModel,
   SkillModel,
   SocialLinkModel,
-  TestimonialModel,
 } from '@/models';
 import { portfolioService } from '@/services/portfolio-service';
 
@@ -211,6 +210,24 @@ function attachInMemoryStoreToModel<TDoc>(model: mongoose.Model<TDoc>) {
     return hit ? { _id: hit._id } : null;
   }) as (...args: unknown[]) => unknown);
 
+  vi.spyOn(untypedModel, 'updateMany').mockImplementation((async (
+    filter: Record<string, unknown>,
+    update: { $set?: Record<string, unknown> }
+  ) => {
+    let modifiedCount = 0;
+    for (const [id, doc] of records.entries()) {
+      if (matchesFilter(doc, filter)) {
+        records.set(id, {
+          ...doc,
+          ...(update.$set ?? {}),
+          updatedAt: new Date(),
+        });
+        modifiedCount += 1;
+      }
+    }
+    return { modifiedCount };
+  }) as (...args: unknown[]) => unknown);
+
   return records;
 }
 
@@ -250,15 +267,14 @@ describe('Phase 4 — Cloudinary Media Management', () => {
     attachInMemoryStoreToModel(ProfileModel);
     attachInMemoryStoreToModel(SocialLinkModel);
     attachInMemoryStoreToModel(NavigationItemModel);
-    attachInMemoryStoreToModel(ServiceModel);
-    attachInMemoryStoreToModel(TestimonialModel);
-    attachInMemoryStoreToModel(ClientLogoModel);
+    attachInMemoryStoreToModel(InterestModel);
     attachInMemoryStoreToModel(EducationModel);
+    attachInMemoryStoreToModel(CertificationModel);
     attachInMemoryStoreToModel(ExperienceModel);
     attachInMemoryStoreToModel(SkillModel);
     attachInMemoryStoreToModel(AchievementModel);
     attachInMemoryStoreToModel(ProjectModel);
-    attachInMemoryStoreToModel(BlogPostModel);
+    attachInMemoryStoreToModel(ResumeDocumentModel);
     attachInMemoryStoreToModel(ContactMessageModel);
     attachInMemoryStoreToModel(MediaAssetModel);
     attachInMemoryStoreToModel(AdminUserModel);
@@ -313,7 +329,6 @@ describe('Phase 4 — Cloudinary Media Management', () => {
     });
 
     it('rejects unsupported MIME types, mismatched extensions, and oversized files', () => {
-      // Unsupported MIME
       expect(() =>
         createSignedUploadPayload({
           folder: 'portfolio/projects',
@@ -323,7 +338,6 @@ describe('Phase 4 — Cloudinary Media Management', () => {
         })
       ).toThrow(MediaValidationError);
 
-      // Extension mismatch
       expect(() =>
         createSignedUploadPayload({
           folder: 'portfolio/profile',
@@ -333,7 +347,6 @@ describe('Phase 4 — Cloudinary Media Management', () => {
         })
       ).toThrow(MediaValidationError);
 
-      // Oversized image (>10MB)
       expect(() =>
         createSignedUploadPayload({
           folder: 'portfolio/profile',
@@ -347,7 +360,6 @@ describe('Phase 4 — Cloudinary Media Management', () => {
 
   describe('2. Responsive Cloudinary URL & SrcSet Helpers', () => {
     it('preserves local static asset paths while optimizing Cloudinary URLs and publicIds', () => {
-      // Local path untouched
       expect(
         buildCloudinaryImageUrl('/assets/images/my-avatar.jpg', { width: 240 })
       ).toBe('/assets/images/my-avatar.jpg');
@@ -355,7 +367,6 @@ describe('Phase 4 — Cloudinary Media Management', () => {
         buildResponsiveSrcSet('/assets/images/my-avatar.jpg')
       ).toBeUndefined();
 
-      // Full Cloudinary URL transformed
       const rawUrl =
         'https://res.cloudinary.com/tamjid-cloud/image/upload/v1700000/portfolio/projects/orizon.png';
       const transformed = buildCloudinaryImageUrl(rawUrl, {
@@ -366,7 +377,6 @@ describe('Phase 4 — Cloudinary Media Management', () => {
         'https://res.cloudinary.com/tamjid-cloud/image/upload/f_auto,q_auto,c_limit,w_640/v1700000/portfolio/projects/orizon.png'
       );
 
-      // Public ID transformed
       const fromPublicId = buildCloudinaryImageUrl(
         'portfolio/profile/tamjid-avatar',
         { width: 240, cloudName: 'tamjid-cloud' }
@@ -376,23 +386,30 @@ describe('Phase 4 — Cloudinary Media Management', () => {
       );
 
       const srcSet = buildResponsiveSrcSet(rawUrl, [320, 640]);
-      expect(srcSet).toContain('w_320/v1700000/portfolio/projects/orizon.png 320w');
-      expect(srcSet).toContain('w_640/v1700000/portfolio/projects/orizon.png 640w');
+      expect(srcSet).toContain(
+        'w_320/v1700000/portfolio/projects/orizon.png 320w'
+      );
+      expect(srcSet).toContain(
+        'w_640/v1700000/portfolio/projects/orizon.png 640w'
+      );
     });
   });
 
-  describe('3. Upload & Media Asset Route Handlers (Auth + Reference-Safe Deletion)', () => {
+  describe('3. Upload & Media Asset Route Handlers (Auth + Reference-Safe & Force Deletion)', () => {
     it('blocks unauthenticated requests to /api/uploads/sign and /api/uploads/assets with 401', async () => {
-      const unauthSignReq = new Request('http://localhost:3000/api/uploads/sign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          folder: 'portfolio/projects',
-          fileName: 'shot.webp',
-          mimeType: 'image/webp',
-          bytes: 50000,
-        }),
-      });
+      const unauthSignReq = new Request(
+        'http://localhost:3000/api/uploads/sign',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            folder: 'portfolio/projects',
+            fileName: 'shot.webp',
+            mimeType: 'image/webp',
+            bytes: 50000,
+          }),
+        }
+      );
       const signRes = await postSignUploadRoute(unauthSignReq);
       expect(signRes.status).toBe(401);
 
@@ -404,7 +421,7 @@ describe('Phase 4 — Cloudinary Media Management', () => {
       expect(listRes.status).toBe(401);
     });
 
-    it('signs uploads, registers assets, tracks entity references, blocks in-use deletion (409), and deletes unused assets cleanly', async () => {
+    it('signs uploads, registers assets with assetId, tracks references, blocks unconfirmed in-use deletion (409), and supports confirmed force-deletion', async () => {
       const cookieHeader = createValidAuthCookieHeader();
 
       // 1. Request signed upload payload
@@ -442,6 +459,7 @@ describe('Phase 4 — Cloudinary Media Management', () => {
           },
           body: JSON.stringify({
             publicId: 'portfolio/projects/project-banner',
+            assetId: 'cld-asset-9988',
             url: 'http://res.cloudinary.com/tamjid-cloud/image/upload/portfolio/projects/project-banner.webp',
             secureUrl:
               'https://res.cloudinary.com/tamjid-cloud/image/upload/portfolio/projects/project-banner.webp',
@@ -459,7 +477,7 @@ describe('Phase 4 — Cloudinary Media Management', () => {
       expect(registerRes.status).toBe(201);
 
       // 3. Reference the asset in a Project
-      const project = await portfolioService.createProject({
+      await portfolioService.createProject({
         title: 'Cloud Native App',
         slug: 'cloud-native-app',
         category: 'Web development',
@@ -476,7 +494,7 @@ describe('Phase 4 — Cloudinary Media Management', () => {
 
       // 4. List assets and verify referencedBy includes 'Project'
       const listReq = new Request(
-        'http://localhost:3000/api/uploads/assets?folder=portfolio/projects',
+        'http://localhost:3000/api/uploads/assets?folder=portfolio/projects&search=project-banner',
         {
           method: 'GET',
           headers: { Cookie: cookieHeader },
@@ -486,12 +504,17 @@ describe('Phase 4 — Cloudinary Media Management', () => {
       expect(listRes.status).toBe(200);
       const listBody = (await listRes.json()) as {
         ok: boolean;
-        assets: Array<{ publicId: string; referencedBy: string[] }>;
+        assets: Array<{
+          publicId: string;
+          assetId?: string;
+          referencedBy: string[];
+        }>;
       };
       expect(listBody.assets).toHaveLength(1);
+      expect(listBody.assets[0]?.assetId).toBe('cld-asset-9988');
       expect(listBody.assets[0]?.referencedBy).toContain('Project');
 
-      // 5. Attempt to delete while referenced -> 409 Conflict
+      // 5. Attempt to delete while referenced without force -> 409 Conflict
       const blockedDeleteReq = new Request(
         'http://localhost:3000/api/uploads/assets',
         {
@@ -508,13 +531,12 @@ describe('Phase 4 — Cloudinary Media Management', () => {
       const blockedDeleteRes = await deleteAssetRoute(blockedDeleteReq);
       expect(blockedDeleteRes.status).toBe(409);
 
-      // 6. Remove project reference, mock Cloudinary remote destroy, and delete asset -> 200 OK
-      await portfolioService.deleteProject(project.id);
+      // 6. Confirmed force-deletion destroys on Cloudinary and detaches reference -> 200 OK
       const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue(
         new Response(JSON.stringify({ result: 'ok' }), { status: 200 })
       );
 
-      const cleanDeleteReq = new Request(
+      const forceDeleteReq = new Request(
         'http://localhost:3000/api/uploads/assets',
         {
           method: 'DELETE',
@@ -524,19 +546,22 @@ describe('Phase 4 — Cloudinary Media Management', () => {
           },
           body: JSON.stringify({
             publicId: 'portfolio/projects/project-banner',
+            force: true,
           }),
         }
       );
-      const cleanDeleteRes = await deleteAssetRoute(cleanDeleteReq);
-      expect(cleanDeleteRes.status).toBe(200);
-      const deletePayload = (await cleanDeleteRes.json()) as {
+      const forceDeleteRes = await deleteAssetRoute(forceDeleteReq);
+      expect(forceDeleteRes.status).toBe(200);
+      const deletePayload = (await forceDeleteRes.json()) as {
         ok: boolean;
         deleted: boolean;
         remoteDestroyed: boolean;
+        detachedReferences: string[];
       };
       expect(deletePayload.ok).toBe(true);
       expect(deletePayload.deleted).toBe(true);
       expect(deletePayload.remoteDestroyed).toBe(true);
+      expect(deletePayload.detachedReferences).toContain('Project');
       expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
   });

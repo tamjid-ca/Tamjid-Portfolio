@@ -8,16 +8,14 @@ export const ALLOWED_CLOUDINARY_FOLDERS = [
   'portfolio/experience',
   'portfolio/education',
   'portfolio/certifications',
-  'portfolio/testimonials',
+  'portfolio/resume',
   'portfolio/logos',
-  'portfolio/blog',
   'portfolio/miscellaneous',
   'tamjid-portfolio/avatars',
   'tamjid-portfolio/projects',
-  'tamjid-portfolio/blog',
   'tamjid-portfolio/icons',
   'tamjid-portfolio/certificates',
-  'tamjid-portfolio/clients',
+  'tamjid-portfolio/resume',
 ] as const;
 
 export type AllowedCloudinaryFolder =

@@ -22,6 +22,13 @@ export interface MediaAssetWithReferencesDTO extends MediaAssetDTO {
   referencedBy: string[];
 }
 
+export class CloudinaryDeletionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'CloudinaryDeletionError';
+  }
+}
+
 export const cloudinaryMediaService = {
   createUploadSignature(
     rawInput: unknown,
@@ -51,6 +58,7 @@ export const cloudinaryMediaService = {
 
   async listAssets(options?: {
     folder?: string;
+    search?: string;
   }): Promise<MediaAssetWithReferencesDTO[]> {
     const conn = await connectToDatabase({ strict: false });
     if (!conn) {
@@ -58,9 +66,17 @@ export const cloudinaryMediaService = {
     }
 
     const allAssets = await mediaAssetRepository.findAll();
-    const filtered = options?.folder
-      ? allAssets.filter((asset) => asset.folder === options.folder)
-      : allAssets;
+    const q = options?.search?.trim().toLowerCase() ?? '';
+    const filtered = allAssets.filter((asset) => {
+      if (options?.folder && asset.folder !== options.folder) {
+        return false;
+      }
+      if (q) {
+        const hay = `${asset.publicId} ${asset.altText} ${asset.folder} ${asset.format}`.toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    });
 
     return Promise.all(
       filtered.map(async (asset) => {
@@ -78,10 +94,15 @@ export const cloudinaryMediaService = {
   async deleteAsset(
     publicId: string,
     options?: {
+      force?: boolean;
       destroyRemote?: boolean;
       configOverrides?: Partial<CloudinaryConfig>;
     }
-  ): Promise<{ deleted: boolean; remoteDestroyed: boolean }> {
+  ): Promise<{
+    deleted: boolean;
+    remoteDestroyed: boolean;
+    detachedReferences: string[];
+  }> {
     const cleanedId = publicId.trim();
     if (!isApprovedMediaPublicId(cleanedId)) {
       throw new MediaValidationError(
@@ -92,7 +113,7 @@ export const cloudinaryMediaService = {
     await connectToDatabase({ strict: false });
     const references =
       await mediaAssetRepository.findAssetReferences(cleanedId);
-    if (references.length > 0) {
+    if (references.length > 0 && !options?.force) {
       throw new MediaAssetInUseError(cleanedId, references);
     }
 
@@ -127,19 +148,28 @@ export const cloudinaryMediaService = {
         }),
       });
 
-      if (response.ok) {
-        remoteDestroyed = true;
+      if (!response.ok) {
+        throw new CloudinaryDeletionError(
+          `Cloudinary destroy request failed with status ${response.status}.`
+        );
       }
+
+      remoteDestroyed = true;
+    }
+
+    if (references.length > 0 && options?.force) {
+      await mediaAssetRepository.detachAssetReferences(cleanedId);
     }
 
     const deleted = await mediaAssetRepository.deleteByPublicId(cleanedId);
-    if (deleted) {
+    if (deleted || references.length > 0) {
       revalidatePortfolioCache();
     }
 
     return {
       deleted,
       remoteDestroyed,
+      detachedReferences: references,
     };
   },
 };

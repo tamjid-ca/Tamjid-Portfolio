@@ -7,7 +7,7 @@ interface IonIconProps {
 }
 
 /**
- * Deterministic inline SVG implementation of Ionicons v5.5.2 icons used in the original portfolio.
+ * Deterministic inline SVG implementation of Ionicons v5.5.2 icons used across the portfolio.
  * Eliminates external unpkg.com script dependency while preserving exact stroke widths and viewBox geometry.
  */
 export function IonIcon({ name, className }: IonIconProps) {
@@ -24,6 +24,17 @@ export function IonIcon({ name, className }: IonIconProps) {
             strokeLinejoin="round"
             strokeWidth={strokeWidth}
             d="M112 184l144 144 144-144"
+          />
+        );
+      case 'chevron-forward-outline':
+        return (
+          <path
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={strokeWidth}
+            d="M184 112l144 144-144 144"
           />
         );
       case 'mail-outline':
@@ -257,6 +268,440 @@ export function IonIcon({ name, className }: IonIconProps) {
             strokeLinejoin="round"
             strokeWidth={strokeWidth}
           />
+        );
+      case 'code-slash-outline':
+        return (
+          <>
+            <path
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+              d="M160 368L32 256l128-112M352 368l128-112-128-112M304 96l-96 320"
+            />
+          </>
+        );
+      case 'globe-outline':
+        return (
+          <>
+            <path
+              d="M256 48C141.13 48 48 141.13 48 256s93.13 208 208 208 208-93.13 208-208S370.87 48 256 48z"
+              fill="none"
+              stroke="currentColor"
+              strokeMiterlimit="10"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              d="M256 48c-58.07 0-112.67 93.13-112.67 208S197.93 464 256 464s112.67-93.13 112.67-208S314.07 48 256 48z"
+              fill="none"
+              stroke="currentColor"
+              strokeMiterlimit="10"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              d="M117.33 117.33c38.24 27.15 86.38 43.34 138.67 43.34s100.43-16.19 138.67-43.34M394.67 394.67c-38.24-27.15-86.38-43.34-138.67-43.34s-100.43 16.19-138.67 43.34"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              fill="none"
+              stroke="currentColor"
+              strokeMiterlimit="10"
+              strokeWidth={strokeWidth}
+              d="M256 48v416M464 256H48"
+            />
+          </>
+        );
+      case 'hardware-chip-outline':
+        return (
+          <>
+            <rect
+              x="80"
+              y="80"
+              width="352"
+              height="352"
+              rx="48"
+              ry="48"
+              fill="none"
+              stroke="currentColor"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <rect
+              x="144"
+              y="144"
+              width="224"
+              height="224"
+              rx="16"
+              ry="16"
+              fill="none"
+              stroke="currentColor"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+              d="M256 80V48M336 80V48M176 80V48M256 464v-32M336 464v-32M176 464v-32M432 256h32M432 336h32M432 176h32M48 256h32M48 336h32M48 176h32"
+            />
+          </>
+        );
+      case 'terminal-outline':
+        return (
+          <>
+            <rect
+              x="32"
+              y="48"
+              width="448"
+              height="416"
+              rx="48"
+              ry="48"
+              fill="none"
+              stroke="currentColor"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+              d="M96 112l80 64-80 64M192 240h64"
+            />
+          </>
+        );
+      case 'layers-outline':
+        return (
+          <>
+            <path
+              d="M434.8 137.65l-149.36-68.1c-16.19-7.4-42.69-7.4-58.88 0L77.2 137.65c-17.6 8-17.6 21.09 0 29.09l148 67.5c16.89 7.7 44.69 7.7 61.58 0l148-67.5c17.6-8 17.6-21.09 0-29.09z"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              d="M160 308.52l-82.8 37.11c-17.6 8-17.6 21.09 0 29.09l148 67.5c16.89 7.7 44.69 7.7 61.58 0l148-67.5c17.6-8 17.6-21.09 0-29.09L352 308.52"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              d="M160 204.48l-82.8 37.11c-17.6 8-17.6 21.09 0 29.09l148 67.5c16.89 7.7 44.69 7.7 61.58 0l148-67.5c17.6-8 17.6-21.09 0-29.09L352 204.48"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+          </>
+        );
+      case 'color-palette-outline':
+        return (
+          <>
+            <path
+              d="M430.11 347.9c-6.6-6.1-16.3-7.6-24.6-9-11.5-1.9-15.9-4-22.6-10-14.3-12.7-14.3-31.1 0-43.8l30.3-26.9c46.4-41 46.4-108.2 0-149.2-34.2-30.1-80.1-45-127.8-45-55.7 0-113.9 20.3-158.8 60.1-83.5 73.8-83.5 194.7 0 268.5 41.5 36.7 97.5 55 152.9 55.4h1.7c55.4 0 110-17.9 148.8-52.4 14.4-12.7 11.99-36.6.1-47.7z"
+              fill="none"
+              stroke="currentColor"
+              strokeMiterlimit="10"
+              strokeWidth={strokeWidth}
+            />
+            <circle cx="144" cy="208" r="32" fill="currentColor" />
+            <circle cx="152" cy="311" r="32" fill="currentColor" />
+            <circle cx="224" cy="144" r="32" fill="currentColor" />
+            <circle cx="256" cy="367" r="48" fill="currentColor" />
+            <circle cx="328" cy="144" r="32" fill="currentColor" />
+          </>
+        );
+      case 'rocket-outline':
+        return (
+          <>
+            <path
+              d="M461.81 53.81a4.4 4.4 0 00-3.3-3.39c-54.38-13.3-180 34.09-248.13 102.17a294.9 294.9 0 00-33.09 39.08c-21-1.9-42-.3-59.88 7.5-50.49 22.2-65.18 80.18-69.28 105.07a9 9 0 009.8 10.4l81.07-8.9a180.29 180.29 0 001.1 18.3 18.15 18.15 0 005.3 11.09l31.39 31.39a18.15 18.15 0 0011.1 5.3 179.91 179.91 0 0018.19 1.1l-8.89 81a9 9 0 0010.39 9.79c24.9-4 83-18.69 105.07-69.17 7.8-17.9 9.4-38.79 7.6-59.69a293.91 293.91 0 0039.19-33.09c68.38-68 115.47-190.86 102.37-247.95zM298.66 213.67a42.7 42.7 0 1160.38 0 42.65 42.65 0 01-60.38 0z"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              d="M109.64 352a45.06 45.06 0 00-26.35 12.84C65.67 382.52 64 448 64 448s65.52-1.67 83.15-19.31A44.73 44.73 0 00160 402.32"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+          </>
+        );
+      case 'git-branch-outline':
+        return (
+          <>
+            <circle
+              cx="160"
+              cy="96"
+              r="48"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <circle
+              cx="160"
+              cy="416"
+              r="48"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+              d="M160 368V144"
+            />
+            <circle
+              cx="352"
+              cy="160"
+              r="48"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              d="M352 208c0 128-192 48-192 160"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+          </>
+        );
+      case 'document-text-outline':
+        return (
+          <>
+            <path
+              d="M416 221.25V416a48 48 0 01-48 48H144a48 48 0 01-48-48V96a48 48 0 0148-48h98.75a32 32 0 0122.62 9.37l141.26 141.26a32 32 0 019.37 22.62z"
+              fill="none"
+              stroke="currentColor"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              d="M256 56v120a32 32 0 0032 32h120M176 288h160M176 368h160"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+          </>
+        );
+      case 'link-outline':
+        return (
+          <>
+            <path
+              d="M208 352h-64a96 96 0 010-192h64M304 160h64a96 96 0 010 192h-64M163.29 256h187.42"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+          </>
+        );
+      case 'open-outline':
+        return (
+          <>
+            <path
+              d="M384 224v184a40 40 0 01-40 40H104a40 40 0 01-40-40V168a40 40 0 0140-40h167.48M336 64h112v112M224 288L440 72"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+          </>
+        );
+      case 'information-circle-outline':
+        return (
+          <>
+            <path
+              d="M248 64C146.39 64 64 146.39 64 248s82.39 184 184 184 184-82.39 184-184S349.61 64 248 64z"
+              fill="none"
+              stroke="currentColor"
+              strokeMiterlimit="10"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+              d="M220 220h32v116M208 340h88"
+            />
+            <path
+              d="M248 130a26 26 0 1026 26 26 26 0 00-26-26z"
+              fill="currentColor"
+            />
+          </>
+        );
+      case 'share-social-outline':
+        return (
+          <>
+            <circle
+              cx="128"
+              cy="256"
+              r="48"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <circle
+              cx="384"
+              cy="112"
+              r="48"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <circle
+              cx="384"
+              cy="400"
+              r="48"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+              d="M169.83 279.53l172.34 96.94M342.17 135.53l-172.34 96.94"
+            />
+          </>
+        );
+      case 'menu-outline':
+        return (
+          <path
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeMiterlimit="10"
+            strokeWidth={strokeWidth}
+            d="M80 160h352M80 256h352M80 352h352"
+          />
+        );
+      case 'trophy-outline':
+        return (
+          <>
+            <path
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+              d="M176 464h160M256 464V336M384 224c0-50.64-.08-134.63-.12-160a16 16 0 00-16-16l-223.79.26a16 16 0 00-16 15.95c0 30.58-.13 129.17-.13 159.79 0 64.28 83 112 128 112S384 288.28 384 224z"
+            />
+            <path
+              d="M128 96H48v16c0 55.22 33.55 112 80 112M384 96h80v16c0 55.22-33.55 112-80 112"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+          </>
+        );
+      case 'ribbon-outline':
+        return (
+          <>
+            <circle
+              cx="256"
+              cy="160"
+              r="128"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              d="M143.65 227.82L48 400l86.86-.42a16 16 0 0113.82 7.8L192 480l88.33-194.32"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              d="M366.54 224L464 400l-86.86-.42a16 16 0 00-13.82 7.8L320 480l-64-140.8"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <circle
+              cx="256"
+              cy="160"
+              r="64"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+          </>
+        );
+      case 'download-outline':
+        return (
+          <>
+            <path
+              d="M336 176h40a40 40 0 0140 40v208a40 40 0 01-40 40H136a40 40 0 01-40-40V216a40 40 0 0140-40h40"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+            />
+            <path
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={strokeWidth}
+              d="M176 272l80 80 80-80M256 48v288"
+            />
+          </>
         );
     }
   };

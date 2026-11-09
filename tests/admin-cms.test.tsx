@@ -228,7 +228,7 @@ describe('Phase 6 — Admin CMS API & UI', () => {
     });
   });
 
-  it('renders AdminDashboardClient and navigates across CMS sections', async () => {
+  it('renders AdminDashboardClient and navigates across reorganized CMS sections', async () => {
     render(
       <AdminDashboardClient
         initialData={V1_PORTFOLIO_SEED_DATA}
@@ -250,32 +250,44 @@ describe('Phase 6 — Admin CMS API & UI', () => {
       screen.getByRole('heading', { name: /Overview/i })
     ).toBeInTheDocument();
 
-    // Switch to Profile & Headings tab
+    // Switch to Profile & Hero tab
     fireEvent.click(
-      screen.getByRole('button', { name: /Profile & Headings/i })
+      screen.getAllByRole('button', { name: /Profile & Hero/i })[0]!
     );
     expect(
-      screen.getByRole('heading', { name: /Profile & Headings/i })
+      screen.getByRole('heading', { level: 1, name: /Profile & Hero/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByDisplayValue('MD. Tamjid Hossain')
+      screen.getAllByDisplayValue('MD. Tamjid Hossain')[0]
     ).toBeInTheDocument();
 
     // Switch to Projects tab
-    fireEvent.click(screen.getByRole('button', { name: /^Projects$/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /^Projects$/i })[0]!);
     expect(
       screen.getByRole('heading', { level: 1, name: /^Projects$/i })
     ).toBeInTheDocument();
 
+    // Switch to Cloudinary Media tab
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /Cloudinary Media/i })[0]!
+    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: /Cloudinary Media/i })
+    ).toBeInTheDocument();
+
     // Switch to Contact Inbox tab
-    fireEvent.click(screen.getByRole('button', { name: /Contact Inbox/i }));
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /Contact Inbox/i })[0]!
+    );
     expect(
       screen.getByRole('heading', { level: 1, name: /Contact Inbox/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Alan Turing/i)).toBeInTheDocument();
 
     // Switch to Site & Appearance tab
-    fireEvent.click(screen.getByRole('button', { name: /Site & Appearance/i }));
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /Site & Appearance/i })[0]!
+    );
     expect(
       screen.getByRole('heading', { level: 1, name: /Site & Appearance/i })
     ).toBeInTheDocument();

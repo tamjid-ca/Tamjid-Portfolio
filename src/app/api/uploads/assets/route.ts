@@ -4,7 +4,10 @@ import { UnauthorizedAdminError } from '@/lib/auth/request-guard';
 import { MediaValidationError } from '@/lib/cloudinary/cloudinary';
 import { CsrfValidationError } from '@/lib/security/csrf';
 import { adminAuthService } from '@/services/auth-service';
-import { cloudinaryMediaService } from '@/services/media-service';
+import {
+  CloudinaryDeletionError,
+  cloudinaryMediaService,
+} from '@/services/media-service';
 import { MediaAssetInUseError } from '@/services/portfolio-service';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +17,8 @@ export async function GET(request: Request) {
     await adminAuthService.requireAdminSession(request);
     const { searchParams } = new URL(request.url);
     const folder = searchParams.get('folder')?.trim() || undefined;
-    const assets = await cloudinaryMediaService.listAssets({ folder });
+    const search = searchParams.get('search')?.trim() || undefined;
+    const assets = await cloudinaryMediaService.listAssets({ folder, search });
 
     return NextResponse.json(
       { ok: true, assets },
@@ -87,9 +91,13 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     await adminAuthService.requireAdminSession(request);
-    const body = (await request.json()) as { publicId?: unknown };
+    const body = (await request.json()) as {
+      publicId?: unknown;
+      force?: unknown;
+    };
     const publicId =
       typeof body?.publicId === 'string' ? body.publicId.trim() : '';
+    const force = body?.force === true;
 
     if (!publicId) {
       return NextResponse.json(
@@ -98,12 +106,15 @@ export async function DELETE(request: Request) {
       );
     }
 
-    const result = await cloudinaryMediaService.deleteAsset(publicId);
+    const result = await cloudinaryMediaService.deleteAsset(publicId, {
+      force,
+    });
     return NextResponse.json(
       {
         ok: true,
         deleted: result.deleted,
         remoteDestroyed: result.remoteDestroyed,
+        detachedReferences: result.detachedReferences,
       },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
@@ -137,6 +148,13 @@ export async function DELETE(request: Request) {
       return NextResponse.json(
         { ok: false, error: error.message },
         { status: 400, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    if (error instanceof CloudinaryDeletionError) {
+      return NextResponse.json(
+        { ok: false, error: error.message },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } }
       );
     }
 

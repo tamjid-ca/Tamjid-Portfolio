@@ -141,7 +141,6 @@ function TooltipTrigger({
           ctx.triggerRef.current = node;
         }
       }}
-      data-slot="tooltip-trigger"
       data-state={ctx?.open ? 'open' : 'closed'}
       aria-describedby={ctx?.open ? ctx.tooltipId : undefined}
       onMouseEnter={(e: React.MouseEvent<HTMLButtonElement>) => {
@@ -169,7 +168,7 @@ function TooltipTrigger({
           closeImmediately();
         }
       }}
-      {...(asChild ? {} : { type: props.type ?? 'button' })}
+      {...(asChild ? {} : { 'data-slot': 'tooltip-trigger', type: props.type ?? 'button' })}
       {...props}
     />
   );

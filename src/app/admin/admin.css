@@ -189,11 +189,9 @@
 }
 
 /* Reserve top-right clearance inside mobile Sheet drawers so the close button never overlaps brand/header text. */
-:is(.admin-cms-root, .admin-ui) :where(
-  [data-slot='sheet-content'] > div > div:first-child > div:first-child,
-  [data-slot='sheet-content'] [data-slot='sidebar-header']
-) {
-  padding-right: 2.75rem;
+:is(.admin-cms-root [data-slot='sheet-content'], .admin-ui[data-slot='sheet-content'])
+  :is([data-slot='sidebar-header'], > div > div:first-child > div:first-child) {
+  padding-right: 3.25rem;
 }
 
 /* Honor explicit primary highlight borders passed onto `.admin-gradient-card` containers. */

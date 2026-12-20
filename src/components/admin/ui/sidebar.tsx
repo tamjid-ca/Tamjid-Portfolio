@@ -188,7 +188,6 @@ function Sidebar({
       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
         <SheetContent
           side={side}
-          data-slot="sidebar"
           data-mobile="true"
           className={cn('w-[18rem] max-w-[86vw] bg-sidebar p-0 text-foreground', className)}
         >
@@ -196,7 +195,11 @@ function Sidebar({
             <SheetTitle>Sidebar Navigation</SheetTitle>
             <SheetDescription>Admin CMS navigation menu</SheetDescription>
           </SheetHeader>
-          <div className="flex h-full w-full flex-col overflow-hidden">
+          <div
+            data-slot="sidebar"
+            data-mobile="true"
+            className="flex h-full min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto"
+          >
             {children}
           </div>
         </SheetContent>

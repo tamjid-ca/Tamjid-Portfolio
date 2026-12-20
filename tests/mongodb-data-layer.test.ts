@@ -811,6 +811,39 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
         updatedAt: new Date(),
       });
 
+      // Simulate legacy pre-seedKey 'Programming' skills and an existing seeded skill with stale percentageLabel
+      const legacyProgIds = ['C++', 'JavaScript', 'Dart', 'CSS'].map(
+        (skillName, idx) => {
+          const id = new mongoose.Types.ObjectId();
+          stores.skills.set(String(id), {
+            _id: id,
+            name: skillName,
+            category: 'Programming',
+            percentageValue: 40 + idx * 15,
+            percentageLabel: `${40 + idx * 15}%`,
+            displayOrder: 20 + idx,
+            visible: true,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          });
+          return id;
+        }
+      );
+
+      const staleSeededSkillId = new mongoose.Types.ObjectId();
+      stores.skills.set(String(staleSeededSkillId), {
+        _id: staleSeededSkillId,
+        seedKey: 'skill-python',
+        name: 'Python',
+        category: 'Languages & Programming',
+        percentageValue: 80,
+        percentageLabel: '80%',
+        displayOrder: 1,
+        visible: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
       const droppedCollections: string[] = [];
       const mockDb = {
         listCollections: () => ({
@@ -857,11 +890,18 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
         'testimonials',
       ]);
 
-      // 'blog' and non-canonical nav items deleted; stale seeded doc purged; admin-created skill preserved
+      // 'blog' and non-canonical nav items deleted; stale seeded doc & legacy pre-seedKey skills purged; admin-created skill preserved
       expect(stores.navigationItems.has(String(blogNavId))).toBe(false);
       expect(stores.navigationItems.has(String(customNavId))).toBe(false);
       expect(stores.resumeDocuments.has(String(staleResumeId))).toBe(false);
+      for (const legacyId of legacyProgIds) {
+        expect(stores.skills.has(String(legacyId))).toBe(false);
+      }
       expect(stores.skills.has(String(adminSkillId))).toBe(true);
+      expect(stores.skills.size).toBe(V1_PORTFOLIO_SEED_DATA.skills.length + 1);
+      const updatedPythonSkill = stores.skills.get(String(staleSeededSkillId));
+      expect(updatedPythonSkill?.percentageValue).toBe(100);
+      expect(updatedPythonSkill?.percentageLabel).toBe('');
 
       // Even if a 'blog' nav item exists in DB directly, both service readers filter it out
       const injectedBlogNavId = new mongoose.Types.ObjectId();

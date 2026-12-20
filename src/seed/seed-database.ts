@@ -55,6 +55,50 @@ const OBSOLETE_COLLECTIONS = [
   'clientlogos',
 ] as const;
 
+const LEGACY_PRE_SEEDKEY_SKILL_CATEGORIES = new Set<string>([
+  'Programming',
+  'Web',
+  'CMS',
+  'Languages & Programming',
+  'Web & Frameworks',
+  'Tools & Platforms',
+]);
+
+const LEGACY_PRE_SEEDKEY_SKILL_NAMES = new Set<string>([
+  'Python',
+  'Java',
+  'C',
+  'C++',
+  'C / C++',
+  'HTML',
+  'CSS',
+  'HTML & CSS',
+  'JavaScript',
+  'Dart',
+  'Flutter',
+  'Dart & Flutter',
+  'WordPress',
+  'Git',
+  'GitHub',
+  'Git & GitHub',
+]);
+
+function isLegacyPreSeedKeySkill(doc: Record<string, unknown>): boolean {
+  const hasSeedKey =
+    typeof doc.seedKey === 'string' && doc.seedKey.trim().length > 0;
+  if (hasSeedKey) {
+    return false;
+  }
+
+  const category = typeof doc.category === 'string' ? doc.category.trim() : '';
+  const name = typeof doc.name === 'string' ? doc.name.trim() : '';
+
+  return (
+    LEGACY_PRE_SEEDKEY_SKILL_CATEGORIES.has(category) &&
+    LEGACY_PRE_SEEDKEY_SKILL_NAMES.has(name)
+  );
+}
+
 function stripId<T extends { id: string }>(item: T): Omit<T, 'id'> {
   const copy = { ...item };
   delete (copy as Partial<T>).id;
@@ -112,9 +156,16 @@ async function purgeInvalidNavigationItems(): Promise<void> {
   }
 }
 
+interface SyncSeededCollectionOptions<TDTO extends { id: string }> {
+  getMatchFilter?: (item: TDTO) => Record<string, unknown>;
+  shouldPurgeLegacyDoc?: (doc: Record<string, unknown>) => boolean;
+  prepareSeedInput?: (item: TDTO) => Omit<TDTO, 'id'>;
+}
+
 /**
  * Purges stale seeded docs whose `seedKey` is no longer present in `V1_PORTFOLIO_SEED_DATA`
- * (preserving admin-created items without a `seedKey`), then idempotently upserts canonical items.
+ * (plus any matched legacy pre-`seedKey` seeded docs, while preserving genuine admin-created items),
+ * then idempotently upserts canonical items.
  */
 async function syncSeededCollection<
   TDTO extends { id: string; displayOrder: number },
@@ -123,20 +174,20 @@ async function syncSeededCollection<
   model: Model<TDoc>,
   repository: OrderedCollectionRepository<TDTO, Omit<TDTO, 'id'>>,
   items: ReadonlyArray<TDTO>,
-  getMatchFilter?: (item: TDTO) => Record<string, unknown>
+  options: SyncSeededCollectionOptions<TDTO> = {}
 ): Promise<void> {
   const validKeys = new Set(items.map((item) => item.id));
   const docs = await model
     .find({})
-    .lean<Array<{ _id: unknown; seedKey?: unknown }>>();
+    .lean<Array<Record<string, unknown> & { _id: unknown; seedKey?: unknown }>>();
 
   const staleIds = docs
-    .filter(
-      (doc) =>
-        typeof doc.seedKey === 'string' &&
-        doc.seedKey.trim().length > 0 &&
-        !validKeys.has(doc.seedKey)
-    )
+    .filter((doc) => {
+      if (typeof doc.seedKey === 'string' && doc.seedKey.trim().length > 0) {
+        return !validKeys.has(doc.seedKey);
+      }
+      return Boolean(options.shouldPurgeLegacyDoc?.(doc));
+    })
     .map((doc) => doc._id);
 
   if (staleIds.length > 0) {
@@ -144,10 +195,13 @@ async function syncSeededCollection<
   }
 
   for (const item of items) {
+    const input = options.prepareSeedInput
+      ? options.prepareSeedInput(item)
+      : stripId(item);
     await repository.upsertBySeedKey(
       item.id,
-      stripId(item),
-      getMatchFilter ? getMatchFilter(item) : undefined
+      input,
+      options.getMatchFilter ? options.getMatchFilter(item) : undefined
     );
   }
 }
@@ -178,7 +232,7 @@ export async function seedDatabase(options?: {
     NavigationItemModel,
     navigationItemRepository,
     V1_PORTFOLIO_SEED_DATA.navigationItems,
-    (item) => ({ slug: item.slug })
+    { getMatchFilter: (item) => ({ slug: item.slug }) }
   );
   await syncSeededCollection(
     InterestModel,
@@ -209,12 +263,20 @@ export async function seedDatabase(options?: {
     ProjectModel,
     projectRepository,
     V1_PORTFOLIO_SEED_DATA.projects,
-    (item) => ({ slug: item.slug })
+    { getMatchFilter: (item) => ({ slug: item.slug }) }
   );
   await syncSeededCollection(
     SkillModel,
     skillRepository,
-    V1_PORTFOLIO_SEED_DATA.skills
+    V1_PORTFOLIO_SEED_DATA.skills,
+    {
+      shouldPurgeLegacyDoc: isLegacyPreSeedKeySkill,
+      prepareSeedInput: (item) => ({
+        ...stripId(item),
+        percentageValue: item.percentageValue ?? 100,
+        percentageLabel: item.percentageLabel ?? '',
+      }),
+    }
   );
   await syncSeededCollection(
     ResumeDocumentModel,

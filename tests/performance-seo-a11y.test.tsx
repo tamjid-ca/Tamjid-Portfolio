@@ -128,6 +128,6 @@ describe('Phase 9 — Performance, SEO, Structured Data & Accessibility', () => 
     expect(css).toContain('--border-gradient-onyx');
     expect(css).toContain('@media (max-width: 991px)');
     expect(css).toContain('@media (max-width: 767px)');
-    expect(css).toContain('@media (max-width: 359px)');
+    expect(css).toContain('@media (max-width: 449px)');
   });
 });

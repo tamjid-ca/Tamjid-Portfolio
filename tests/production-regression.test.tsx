@@ -521,15 +521,24 @@ describe('Phase 10 — Production Regression, Architecture & Security Audit', ()
       screen.queryByText('Stealth Internal Prototype')
     ).not.toBeInTheDocument();
 
-    // Navigate to Skills tab and verify reordered Skills
+    // Navigate to Skills tab and verify reordered categorized Skills
     const skillsBtn = Array.from(navButtons).find(
       (btn) => btn.textContent?.trim() === 'Skills'
     );
     fireEvent.click(skillsBtn!);
 
-    const skillHeadings = container.querySelectorAll(
-      '.skills-item .title-wrapper h5'
-    );
-    expect(skillHeadings[0]?.textContent).toBe('Git & GitHub');
+    const skillLabels = Array.from(
+      container.querySelectorAll('.skill-panel .skill-items .skill-item .skill-label')
+    ).map((el) => el.textContent?.trim());
+    expect(skillLabels[0]).toBe('HTML & CSS');
+
+    const toolsPanel = Array.from(
+      container.querySelectorAll('.skill-panel')
+    ).find((panel) => panel.querySelector('h3')?.textContent === 'Tools');
+    const toolLabels = Array.from(
+      toolsPanel?.querySelectorAll('.skill-label') ?? []
+    ).map((el) => el.textContent?.trim());
+    expect(toolLabels).toEqual(['GitHub', 'Git']);
+    expect(container.querySelectorAll('.skill-progress-fill')).toHaveLength(0);
   });
 });

@@ -11,6 +11,8 @@ import { portfolioService } from '@/services/portfolio-service';
 export const dynamic = 'force-dynamic';
 
 const SECTION_TO_TAB: Record<string, AdminTabKey> = {
+  overview: 'dashboard',
+  dashboard: 'dashboard',
   profile: 'profile',
   about: 'about',
   interests: 'about',
@@ -20,13 +22,17 @@ const SECTION_TO_TAB: Record<string, AdminTabKey> = {
   achievements: 'experience',
   competitions: 'experience',
   projects: 'projects',
+  portfolio: 'projects',
   skills: 'skills',
   resume: 'resume',
   links: 'resume',
+  'cover-letter': 'resume',
   navigation: 'navigation',
+  socials: 'navigation',
   'social-links': 'navigation',
   media: 'media',
   messages: 'messages',
+  contact: 'messages',
   appearance: 'settings',
   settings: 'settings',
 };

@@ -1,6 +1,13 @@
 'use client';
 
-import { Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Eye,
+  EyeOff,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 import React, { useId } from 'react';
 import { cn } from '@/lib/utils';
 import type { PublicationStatus } from '@/types/portfolio';
@@ -16,8 +23,16 @@ import {
   AlertDialogTrigger,
 } from './ui/alert-dialog';
 import { Button } from './ui/button';
-import { Input, Textarea } from './ui/input';
-import { Label } from './ui/label';
+import { DatePickerField } from './ui/calendar';
+import { Checkbox } from './ui/checkbox';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from './ui/field';
+import { Input } from './ui/input';
 import {
   Select,
   SelectContent,
@@ -25,29 +40,52 @@ import {
   SelectTrigger,
   SelectValue,
 } from './ui/select';
+import { Textarea } from './ui/textarea';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
+
+export { DatePickerField };
 
 interface FieldShellProps {
   label: string;
   hint?: string;
+  error?: string;
+  required?: boolean;
   className?: string;
-  children: (id: string) => React.ReactNode;
+  children: (id: string, hasError: boolean) => React.ReactNode;
 }
 
-/** Label + control + optional hint, wired together with a stable generated id. */
-export function FieldShell({ label, hint, className, children }: FieldShellProps) {
+/** shadcn Field + FieldLabel + FieldDescription + FieldError wired to a generated id. */
+export function FieldShell({
+  label,
+  hint,
+  error,
+  required,
+  className,
+  children,
+}: FieldShellProps) {
   const id = useId();
+  const hasError = Boolean(error);
+
   return (
-    <div className={cn('flex min-w-0 flex-col gap-2', className)}>
-      <Label htmlFor={id}>{label}</Label>
-      {children(id)}
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-    </div>
+    <Field
+      data-invalid={hasError ? 'true' : undefined}
+      className={cn('min-w-0', className)}
+    >
+      <FieldLabel htmlFor={id}>
+        {label}
+        {required ? <span className="text-destructive">*</span> : null}
+      </FieldLabel>
+      {children(id, hasError)}
+      {hint ? <FieldDescription>{hint}</FieldDescription> : null}
+      {error ? <FieldError>{error}</FieldError> : null}
+    </Field>
   );
 }
 
 type TextFieldProps = Omit<React.ComponentProps<'input'>, 'onChange'> & {
   label: string;
   hint?: string;
+  error?: string;
   containerClassName?: string;
   onValueChange: (value: string) => void;
 };
@@ -55,15 +93,25 @@ type TextFieldProps = Omit<React.ComponentProps<'input'>, 'onChange'> & {
 export function TextField({
   label,
   hint,
+  error,
+  required,
   containerClassName,
   onValueChange,
   ...inputProps
 }: TextFieldProps) {
   return (
-    <FieldShell label={label} hint={hint} className={containerClassName}>
-      {(id) => (
+    <FieldShell
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+      className={containerClassName}
+    >
+      {(id, hasError) => (
         <Input
           id={id}
+          required={required}
+          aria-invalid={hasError ? true : undefined}
           {...inputProps}
           onChange={(e) => onValueChange(e.target.value)}
         />
@@ -75,6 +123,7 @@ export function TextField({
 type TextAreaFieldProps = Omit<React.ComponentProps<'textarea'>, 'onChange'> & {
   label: string;
   hint?: string;
+  error?: string;
   containerClassName?: string;
   onValueChange: (value: string) => void;
 };
@@ -82,15 +131,25 @@ type TextAreaFieldProps = Omit<React.ComponentProps<'textarea'>, 'onChange'> & {
 export function TextAreaField({
   label,
   hint,
+  error,
+  required,
   containerClassName,
   onValueChange,
   ...textareaProps
 }: TextAreaFieldProps) {
   return (
-    <FieldShell label={label} hint={hint} className={containerClassName}>
-      {(id) => (
+    <FieldShell
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+      className={containerClassName}
+    >
+      {(id, hasError) => (
         <Textarea
           id={id}
+          required={required}
+          aria-invalid={hasError ? true : undefined}
           {...textareaProps}
           onChange={(e) => onValueChange(e.target.value)}
         />
@@ -104,6 +163,11 @@ interface SelectFieldProps<T extends string> {
   value: T;
   options: Array<{ value: T; label: string }>;
   onValueChange: (value: T) => void;
+  placeholder?: string;
+  hint?: string;
+  error?: string;
+  disabled?: boolean;
+  required?: boolean;
   containerClassName?: string;
 }
 
@@ -112,14 +176,32 @@ export function SelectField<T extends string>({
   value,
   options,
   onValueChange,
+  placeholder,
+  hint,
+  error,
+  disabled = false,
+  required = false,
   containerClassName,
 }: SelectFieldProps<T>) {
   return (
-    <FieldShell label={label} className={containerClassName}>
-      {(id) => (
-        <Select value={value} onValueChange={(v) => onValueChange(v as T)}>
-          <SelectTrigger id={id}>
-            <SelectValue />
+    <FieldShell
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+      className={containerClassName}
+    >
+      {(id, hasError) => (
+        <Select
+          value={value}
+          disabled={disabled}
+          onValueChange={(v) => onValueChange(v as T)}
+        >
+          <SelectTrigger
+            id={id}
+            aria-invalid={hasError ? true : undefined}
+          >
+            <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent>
             {options.map((option) => (
@@ -134,6 +216,59 @@ export function SelectField<T extends string>({
   );
 }
 
+interface CheckboxFieldProps {
+  label: string;
+  description?: string;
+  error?: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+  containerClassName?: string;
+}
+
+/** Accessible shadcn Checkbox inside a horizontal Field container. */
+export function CheckboxField({
+  label,
+  description,
+  error,
+  checked,
+  onCheckedChange,
+  disabled = false,
+  containerClassName,
+}: CheckboxFieldProps) {
+  const id = useId();
+  const hasError = Boolean(error);
+
+  return (
+    <Field
+      orientation="horizontal"
+      data-disabled={disabled ? 'true' : undefined}
+      data-invalid={hasError ? 'true' : undefined}
+      className={cn(
+        'min-w-0 rounded-xl border border-border bg-background/40 px-3.5 py-2.5',
+        containerClassName
+      )}
+    >
+      <Checkbox
+        id={id}
+        checked={checked}
+        disabled={disabled}
+        aria-invalid={hasError ? true : undefined}
+        onCheckedChange={(state) => onCheckedChange(state === true)}
+      />
+      <FieldContent>
+        <FieldLabel htmlFor={id} className="cursor-pointer">
+          {label}
+        </FieldLabel>
+        {description ? (
+          <FieldDescription>{description}</FieldDescription>
+        ) : null}
+        {error ? <FieldError>{error}</FieldError> : null}
+      </FieldContent>
+    </Field>
+  );
+}
+
 export const PUBLICATION_STATUS_OPTIONS: Array<{
   value: PublicationStatus;
   label: string;
@@ -142,21 +277,26 @@ export const PUBLICATION_STATUS_OPTIONS: Array<{
   { value: 'draft', label: 'Draft' },
 ];
 
-/** Responsive 1 → 2 → 3 column form grid. */
+/** Responsive 1 -> 2 -> 3 column form grid. */
 export function FormGrid({
   className,
   ...props
 }: React.ComponentProps<'div'>) {
   return (
     <div
-      className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3', className)}
+      className={cn(
+        'grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3',
+        className
+      )}
       {...props}
     />
   );
 }
 
 export function ItemList({ className, ...props }: React.ComponentProps<'ul'>) {
-  return <ul className={cn('flex flex-col gap-2.5', className)} {...props} />;
+  return (
+    <ul className={cn('flex min-w-0 flex-col gap-2.5', className)} {...props} />
+  );
 }
 
 interface ItemRowProps {
@@ -181,27 +321,147 @@ export function ItemRow({
   return (
     <li
       className={cn(
-        'flex flex-col gap-3 rounded-xl border border-border bg-background/40 p-3 transition-colors hover:border-primary/30 sm:flex-row sm:items-center sm:justify-between sm:p-4',
+        'flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-background/40 p-3 transition-colors hover:border-primary/30 sm:p-4 lg:flex-row lg:items-center lg:justify-between',
         highlighted && 'border-primary/40 bg-primary/5'
       )}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
         {media}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-medium text-foreground">{title}</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="max-w-full min-w-0 break-words font-medium text-foreground [overflow-wrap:anywhere]">
+              {title}
+            </span>
             {badges}
           </div>
           {meta ? (
-            <div className="mt-0.5 text-xs text-muted-foreground">{meta}</div>
+            <div className="mt-0.5 max-w-full min-w-0 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">
+              {meta}
+            </div>
           ) : null}
           {children}
         </div>
       </div>
       {actions ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5">{actions}</div>
+        <div className="flex max-w-full flex-wrap items-center gap-1.5 lg:max-w-[55%] lg:justify-end">
+          {actions}
+        </div>
       ) : null}
     </li>
+  );
+}
+
+interface ReorderActionButtonsProps {
+  itemLabel: string;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  disabled?: boolean;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+}
+
+export function ReorderActionButtons({
+  itemLabel,
+  canMoveUp,
+  canMoveDown,
+  disabled = false,
+  onMoveUp,
+  onMoveDown,
+}: ReorderActionButtonsProps) {
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={`Move ${itemLabel} up`}
+            disabled={disabled || !canMoveUp}
+            onClick={onMoveUp}
+          >
+            <ArrowUp />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Move {itemLabel} up</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={`Move ${itemLabel} down`}
+            disabled={disabled || !canMoveDown}
+            onClick={onMoveDown}
+          >
+            <ArrowDown />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Move {itemLabel} down</TooltipContent>
+      </Tooltip>
+    </>
+  );
+}
+
+interface EditActionButtonProps {
+  itemLabel: string;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+export function EditActionButton({
+  itemLabel,
+  disabled = false,
+  onClick,
+}: EditActionButtonProps) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-label={`Edit ${itemLabel}`}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Pencil />
+      Edit
+    </Button>
+  );
+}
+
+interface VisibilityToggleButtonProps {
+  itemLabel: string;
+  visible: boolean;
+  disabled?: boolean;
+  onToggle: () => void;
+}
+
+export function VisibilityToggleButton({
+  itemLabel,
+  visible,
+  disabled = false,
+  onToggle,
+}: VisibilityToggleButtonProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={visible ? `Hide ${itemLabel}` : `Show ${itemLabel}`}
+          disabled={disabled}
+          onClick={onToggle}
+        >
+          {visible ? <EyeOff /> : <Eye />}
+          {visible ? 'Hide' : 'Show'}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {visible ? `Hide ${itemLabel} from portfolio` : `Show ${itemLabel} on portfolio`}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

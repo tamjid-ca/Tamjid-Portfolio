@@ -10,6 +10,39 @@ import type {
   SocialLinkDTO,
 } from '@/types/portfolio';
 
+export const CANONICAL_PORTFOLIO_SLUGS = [
+  'home',
+  'about',
+  'education',
+  'experience',
+  'portfolio',
+  'skills',
+  'resume',
+  'contact',
+] as const satisfies readonly PortfolioPageSlug[];
+
+const CANONICAL_PORTFOLIO_SLUG_SET = new Set<string>(CANONICAL_PORTFOLIO_SLUGS);
+
+/**
+ * Filters navigation items to visible, canonical portfolio sections,
+ * excluding removed legacy slugs such as "blog".
+ */
+export function getVisibleCanonicalNavigationItems(
+  items: NavigationItemDTO[]
+): NavigationItemDTO[] {
+  return [...items]
+    .filter((item) => {
+      const normalizedSlug =
+        typeof item.slug === 'string' ? item.slug.trim().toLowerCase() : '';
+      return (
+        item.visible &&
+        normalizedSlug !== 'blog' &&
+        CANONICAL_PORTFOLIO_SLUG_SET.has(normalizedSlug)
+      );
+    })
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+}
+
 interface NavbarProps {
   profile: ProfileDTO;
   socialLinks: SocialLinkDTO[];
@@ -28,9 +61,7 @@ export function Navbar({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [roleIndex, setRoleIndex] = useState(0);
 
-  const visibleItems = [...navigationItems]
-    .filter((item) => item.visible)
-    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const visibleItems = getVisibleCanonicalNavigationItems(navigationItems);
 
   const visibleSocials = [...socialLinks]
     .filter((link) => link.visible)

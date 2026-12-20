@@ -2,7 +2,10 @@
 
 import React, { useState } from 'react';
 import type { PortfolioDataDTO, PortfolioPageSlug } from '@/types/portfolio';
-import { Navbar } from '@/components/portfolio/Navbar';
+import {
+  Navbar,
+  getVisibleCanonicalNavigationItems,
+} from '@/components/portfolio/Navbar';
 import { AboutSection } from '@/components/portfolio/AboutSection';
 import { EducationSection } from '@/components/portfolio/EducationSection';
 import { ExperienceSection } from '@/components/portfolio/ExperienceSection';
@@ -18,10 +21,9 @@ interface PortfolioShellProps {
 }
 
 export function PortfolioShell({ data }: PortfolioShellProps) {
-  const navItems = data.navigationItems ?? [];
-  const visibleNavItems = [...navItems]
-    .filter((item) => item.visible)
-    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const visibleNavItems = getVisibleCanonicalNavigationItems(
+    data.navigationItems ?? []
+  );
 
   const defaultNav =
     visibleNavItems.find((item) => item.isDefault)?.slug ??
@@ -61,7 +63,7 @@ export function PortfolioShell({ data }: PortfolioShellProps) {
         <Navbar
           profile={data.profile}
           socialLinks={data.socialLinks ?? []}
-          navigationItems={navItems}
+          navigationItems={visibleNavItems}
           activePage={resolvedActivePage}
           onNavigate={handleNavigate}
         />
@@ -102,6 +104,7 @@ export function PortfolioShell({ data }: PortfolioShellProps) {
             isActive={resolvedActivePage === 'skills'}
             profile={data.profile}
             skills={data.skills ?? []}
+            skillCategories={data.siteSettings.skillCategories}
           />
 
           <ResumeSection

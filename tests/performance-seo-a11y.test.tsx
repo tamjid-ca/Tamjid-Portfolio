@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -57,10 +59,17 @@ describe('Phase 9 — Performance, SEO, Structured Data & Accessibility', () => 
     expect(meta.twitter).toBeDefined();
   });
 
-  it('enforces WCAG keyboard skip-link, semantic landmarks, and above/below-the-fold image loading attributes', () => {
-    const { container } = render(
-      <PortfolioShell data={V1_PORTFOLIO_SEED_DATA} />
-    );
+  it('enforces WCAG keyboard skip-link, semantic landmarks, accessible dialogs/icons, and above/below-the-fold image loading attributes', () => {
+    const dataWithSkillLogo = {
+      ...V1_PORTFOLIO_SEED_DATA,
+      skills: V1_PORTFOLIO_SEED_DATA.skills.map((skill, index) =>
+        index === 0
+          ? { ...skill, logoUrl: '/assets/images/python-logo.png' }
+          : skill
+      ),
+    };
+
+    const { container } = render(<PortfolioShell data={dataWithSkillLogo} />);
 
     // Skip link & target landmark
     const skipLink = screen.getByRole('link', {
@@ -69,18 +78,33 @@ describe('Phase 9 — Performance, SEO, Structured Data & Accessibility', () => 
     expect(skipLink).toHaveAttribute('href', '#main-portfolio-content');
     expect(container.querySelector('#main-portfolio-content')).not.toBeNull();
 
-    // Semantic landmarks
+    // Semantic landmarks & no-blog navigation
     expect(container.querySelector('main')).not.toBeNull();
     expect(container.querySelector('header#header')).not.toBeNull();
     expect(
       container.querySelector('nav[aria-label="Primary Portfolio Navigation"]')
     ).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /Blog/i })).toBeNull();
 
-    // Image alt and loading attributes
+    // Accessible resume dialog attributes & decorative icons
+    const resumeDialog = container.querySelector(
+      '[data-resume-modal] section[role="dialog"]'
+    );
+    expect(resumeDialog).toHaveAttribute('aria-modal', 'true');
+    expect(resumeDialog).toHaveAttribute('aria-label', 'Document Preview');
+
+    const ionIcons = Array.from(container.querySelectorAll('.ion-icon'));
+    expect(ionIcons.length).toBeGreaterThan(0);
+    for (const icon of ionIcons) {
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
+    }
+
+    // Image alt and loading attributes (including skill logo images)
     const allImages = Array.from(container.querySelectorAll('img'));
-    expect(allImages.length).toBeGreaterThan(9);
+    expect(allImages.length).toBeGreaterThan(10);
     for (const img of allImages) {
       expect(img.hasAttribute('alt')).toBe(true);
+      expect(img.getAttribute('alt')?.trim().length).toBeGreaterThan(0);
     }
 
     const avatarImg = container.querySelector('.avatar-box img');
@@ -88,5 +112,22 @@ describe('Phase 9 — Performance, SEO, Structured Data & Accessibility', () => 
 
     const projectImg = container.querySelector('.project-img img');
     expect(projectImg?.getAttribute('loading')).toBe('lazy');
+
+    const skillImg = container.querySelector('.skill-logo img');
+    expect(skillImg?.getAttribute('loading')).toBe('lazy');
+  });
+
+  it('removes leftover #BLOG and skill progress bar rules from globals.css while keeping theme tokens and responsive breakpoints', () => {
+    const cssPath = path.join(process.cwd(), 'src/app/globals.css');
+    const css = fs.readFileSync(cssPath, 'utf8');
+
+    expect(css).not.toMatch(/#BLOG|\.blog-posts|\.blog-post-item|\.blog-banner-box/);
+    expect(css).not.toMatch(/\.skill-progress-bg|\.skill-progress-fill/);
+    expect(css).toContain('[data-theme="light"]');
+    expect(css).toContain('--orange-yellow-crayola');
+    expect(css).toContain('--border-gradient-onyx');
+    expect(css).toContain('@media (max-width: 991px)');
+    expect(css).toContain('@media (max-width: 767px)');
+    expect(css).toContain('@media (max-width: 359px)');
   });
 });

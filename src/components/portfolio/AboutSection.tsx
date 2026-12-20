@@ -26,7 +26,7 @@ export function AboutSection({
       data-page="about"
       className={`portfolio-section about${isActive ? ' is-active active' : ''}`}
     >
-      <div className="container section-content">
+      <div className="container section-content content-about">
         <div className="section-heading">
           <h2 className="h2 article-title">{profile.aboutHeading}</h2>
         </div>
@@ -91,15 +91,24 @@ export function AboutSection({
       </div>
 
       {visibleInterests.length > 0 && (
-        <div className="container section-content">
+        <div className="container section-content content-interests">
           <div className="section-heading">
-            <h2 className="h3">{profile.interestsHeading}</h2>
+            <h2 id="title-interests" className="h3">
+              {profile.interestsHeading}
+            </h2>
           </div>
 
           <div className="interest-grid">
             {visibleInterests.map((interest) => (
               <div key={interest.id} className="interest-card">
-                <div className="icon-box">
+                <div
+                  className="icon-box"
+                  style={
+                    interest.iconColor
+                      ? { color: interest.iconColor }
+                      : undefined
+                  }
+                >
                   <IonIcon name={interest.iconName} />
                 </div>
                 <h3>{interest.title}</h3>

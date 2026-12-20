@@ -22,6 +22,7 @@ import {
   profileInputSchema,
   projectInputSchema,
   resumeDocumentInputSchema,
+  resumeDocumentUpdateSchema,
   siteSettingsInputSchema,
   skillInputSchema,
   socialLinkInputSchema,
@@ -47,10 +48,12 @@ import { seedDatabase } from '@/seed/seed-database';
 import { V1_PORTFOLIO_SEED_DATA } from '@/seed/v1-portfolio-data';
 import { contactService } from '@/services/contact-service';
 import {
+  CANONICAL_PAGE_SLUGS,
   deriveProjectCategories,
   MediaAssetInUseError,
   portfolioService,
 } from '@/services/portfolio-service';
+import { DEFAULT_SKILL_CATEGORIES } from '@/types/portfolio';
 
 type StoredRecord = Record<string, unknown> & {
   _id: mongoose.Types.ObjectId;
@@ -63,6 +66,23 @@ function matchesFilter(
   filter: Record<string, unknown>
 ): boolean {
   for (const [key, expected] of Object.entries(filter)) {
+    const actual = key === '_id' ? String(record._id) : record[key];
+    if (
+      expected &&
+      typeof expected === 'object' &&
+      !Array.isArray(expected) &&
+      !(expected instanceof mongoose.Types.ObjectId) &&
+      !(expected instanceof Date)
+    ) {
+      const ops = expected as Record<string, unknown>;
+      if ('$in' in ops && Array.isArray(ops.$in)) {
+        const inSet = ops.$in.map((v) => String(v));
+        if (!inSet.includes(String(actual))) {
+          return false;
+        }
+      }
+      continue;
+    }
     if (key === '_id') {
       if (String(record._id) !== String(expected)) {
         return false;
@@ -248,6 +268,19 @@ function attachInMemoryStoreToModel<TDoc>(model: mongoose.Model<TDoc>) {
         return existing ? { ...existing } : null;
       },
     };
+  }) as (...args: unknown[]) => unknown);
+
+  vi.spyOn(untypedModel, 'deleteMany').mockImplementation((async (
+    filter: Record<string, unknown> = {}
+  ) => {
+    let deletedCount = 0;
+    for (const [key, doc] of Array.from(records.entries())) {
+      if (matchesFilter(doc, filter)) {
+        records.delete(key);
+        deletedCount += 1;
+      }
+    }
+    return { acknowledged: true, deletedCount };
   }) as (...args: unknown[]) => unknown);
 
   vi.spyOn(untypedModel, 'exists').mockImplementation((async (
@@ -463,6 +496,80 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
           message: 'Hello',
         })
       ).toThrow();
+
+      // Optional Skill percentage defaults & iconName support
+      const defaultSkill = validateAndSanitize(skillInputSchema, {
+        name: 'TypeScript',
+        category: 'Languages and Databases',
+        iconName: 'code-slash-outline',
+        displayOrder: 1,
+        visible: true,
+      });
+      expect(defaultSkill.percentageValue).toBe(100);
+      expect(defaultSkill.percentageLabel).toBe('');
+      expect(defaultSkill.iconName).toBe('code-slash-outline');
+
+      // Backwards compatibility when explicit percentages are provided
+      const legacySkill = validateAndSanitize(skillInputSchema, {
+        name: 'Python',
+        category: 'Languages and Databases',
+        percentageValue: 80,
+        percentageLabel: '80%',
+        displayOrder: 1,
+        visible: true,
+      });
+      expect(legacySkill.percentageValue).toBe(80);
+      expect(legacySkill.percentageLabel).toBe('80%');
+
+      // SiteSettings default skillCategories
+      const parsedSettings = validateAndSanitize(siteSettingsInputSchema, {
+        siteTitle: 'Test',
+        siteDescription: 'Test desc',
+        faviconUrl: '/assets/images/icon.svg',
+        mapEmbedUrl: 'https://example.com/map',
+        contactFormTitle: 'Contact Form',
+        contactSubmitLabel: 'Send Message',
+      });
+      expect(parsedSettings.skillCategories).toEqual([
+        ...DEFAULT_SKILL_CATEGORIES,
+      ]);
+
+      // ResumeDocument allows empty fileUrl when content is provided, rejects empty both & scripts
+      const parsedCoverLetter = validateAndSanitize(resumeDocumentInputSchema, {
+        title: 'Cover Letter',
+        description: 'Authentic cover letter',
+        documentType: 'cover-letter',
+        content: 'Dear Hiring Team, I enjoy building with Python and Java.',
+        fileUrl: '',
+        iconName: 'mail-outline',
+        displayOrder: 2,
+        visible: true,
+      });
+      expect(parsedCoverLetter.documentType).toBe('cover-letter');
+      expect(parsedCoverLetter.fileUrl).toBe('');
+
+      expect(() =>
+        validateAndSanitize(resumeDocumentInputSchema, {
+          title: 'Empty Doc',
+          description: 'Missing both fileUrl and content',
+          fileUrl: '',
+          content: '   ',
+        })
+      ).toThrow();
+
+      expect(() =>
+        validateAndSanitize(resumeDocumentInputSchema, {
+          title: 'XSS Doc',
+          description: 'Script injection',
+          content: '<script>alert(1)</script>',
+        })
+      ).toThrow();
+
+      const partialResumeUpdate = validateAndSanitize(
+        resumeDocumentUpdateSchema,
+        { title: 'Updated Cover Letter' }
+      );
+      expect(partialResumeUpdate).toEqual({ title: 'Updated Cover Letter' });
     });
   });
 
@@ -496,10 +603,40 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
         ])
       );
 
-      const jsSkill = new SkillModel(V1_PORTFOLIO_SEED_DATA.skills[4]);
-      expect(jsSkill.validateSync()).toBeUndefined();
-      expect(jsSkill.percentageValue).toBe(90);
-      expect(jsSkill.percentageLabel).toBe('60%');
+      const seededSkill = new SkillModel(V1_PORTFOLIO_SEED_DATA.skills[0]);
+      expect(seededSkill.validateSync()).toBeUndefined();
+      expect(seededSkill.percentageValue).toBe(100);
+      expect(seededSkill.percentageLabel).toBe('');
+
+      const legacySkillModel = new SkillModel({
+        name: 'JavaScript',
+        category: 'Languages and Databases',
+        percentageValue: 90,
+        percentageLabel: '60%',
+        displayOrder: 1,
+        visible: true,
+      });
+      expect(legacySkillModel.validateSync()).toBeUndefined();
+      expect(legacySkillModel.percentageValue).toBe(90);
+      expect(legacySkillModel.percentageLabel).toBe('60%');
+
+      const coverLetterDoc = new ResumeDocumentModel(
+        V1_PORTFOLIO_SEED_DATA.resumeDocuments[1]
+      );
+      expect(coverLetterDoc.validateSync()).toBeUndefined();
+      expect(coverLetterDoc.documentType).toBe('cover-letter');
+      expect(coverLetterDoc.fileUrl).toBe('');
+
+      const defaultSettingsModel = new SiteSettingsModel({
+        siteTitle: 'Test',
+        siteDescription: 'Desc',
+        faviconUrl: '/assets/images/icon.svg',
+        mapEmbedUrl: 'https://example.com',
+      });
+      expect(defaultSettingsModel.validateSync()).toBeUndefined();
+      expect(defaultSettingsModel.skillCategories).toEqual([
+        ...DEFAULT_SKILL_CATEGORIES,
+      ]);
     });
   });
 
@@ -555,7 +692,7 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
       expect(stores.education.size).toBe(1);
       expect(stores.certifications.size).toBe(2);
       expect(stores.experience.size).toBe(3);
-      expect(stores.skills.size).toBe(8);
+      expect(stores.skills.size).toBe(V1_PORTFOLIO_SEED_DATA.skills.length);
       expect(stores.achievements.size).toBe(1);
       expect(stores.projects.size).toBe(9);
       expect(stores.resumeDocuments.size).toBe(2);
@@ -566,14 +703,204 @@ describe('Phase 2 — MongoDB and Backend Foundation', () => {
       expect(publicData.profile.birthdayDisplay).toBe('March 19, 2015');
       expect(publicData.profile.birthdayDateTime).toBe('2015-03-19');
       expect(publicData.education).toHaveLength(1);
-      expect(publicData.skills[4]?.percentageValue).toBe(90);
-      expect(publicData.skills[4]?.percentageLabel).toBe('60%');
+      expect(publicData.siteSettings.skillCategories).toEqual([
+        'Languages and Databases',
+        'Frameworks',
+        'Tools',
+        'CS Fundamentals',
+      ]);
+      expect(publicData.interests.map((item) => item.title)).toEqual([
+        'Programming',
+        'Web Development',
+        'Apps Development',
+        'Problem Solving',
+        'AI / ML',
+        'Creative Projects',
+        'Technology Exploration',
+        'Open Source Contribution',
+      ]);
+      expect(
+        publicData.skills.every((s) =>
+          DEFAULT_SKILL_CATEGORIES.includes(s.category)
+        )
+      ).toBe(true);
+      expect(publicData.skills[0]?.percentageValue).toBe(100);
+      expect(publicData.skills[0]?.percentageLabel).toBe('');
+      expect(publicData.resumeDocuments.map((d) => d.title)).toEqual([
+        'Resume / CV',
+        'Cover Letter',
+      ]);
+      expect(publicData.resumeDocuments[0]?.documentType).toBe('resume');
+      expect(publicData.resumeDocuments[1]?.documentType).toBe('cover-letter');
+      expect(publicData.resumeDocuments[1]?.iconName).toBe('mail-outline');
+      expect(publicData.resumeDocuments[1]?.fileUrl).toBe('');
+      expect(publicData.resumeDocuments[1]?.content).toContain(
+        'MD. Tamjid Hossain'
+      );
       expect(publicData.projects).toHaveLength(9);
       expect(publicData.projectCategories).toEqual([
         'All',
         'Web design',
         'Applications',
         'Web development',
+      ]);
+    });
+
+    it('enforces no-blog canonical navigation, purges stale seeded docs while preserving admin items, drops obsolete collections, and falls back for missing skillCategories', async () => {
+      expect(CANONICAL_PAGE_SLUGS).toEqual([
+        'home',
+        'about',
+        'education',
+        'experience',
+        'portfolio',
+        'skills',
+        'resume',
+        'contact',
+      ]);
+      expect(CANONICAL_PAGE_SLUGS).not.toContain('blog');
+
+      // Simulate legacy DB state: 'blog' nav item, non-canonical nav item, stale seeded docs,
+      // admin-created item without seedKey, and obsolete collections.
+      const blogNavId = new mongoose.Types.ObjectId();
+      stores.navigationItems.set(String(blogNavId), {
+        _id: blogNavId,
+        seedKey: 'nav-blog',
+        label: 'Blog',
+        slug: 'blog',
+        displayOrder: 9,
+        visible: true,
+        isDefault: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const customNavId = new mongoose.Types.ObjectId();
+      stores.navigationItems.set(String(customNavId), {
+        _id: customNavId,
+        label: 'Legacy Tab',
+        slug: 'legacy-unknown',
+        displayOrder: 10,
+        visible: true,
+        isDefault: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const staleResumeId = new mongoose.Types.ObjectId();
+      stores.resumeDocuments.set(String(staleResumeId), {
+        _id: staleResumeId,
+        seedKey: 'doc-github-profile',
+        title: 'GitHub Repositories & Source Code',
+        description: 'Stale seed doc',
+        fileUrl: 'https://github.com/tamjid-ca',
+        iconName: 'logo-github',
+        displayOrder: 2,
+        visible: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const adminSkillId = new mongoose.Types.ObjectId();
+      stores.skills.set(String(adminSkillId), {
+        _id: adminSkillId,
+        name: 'Custom Admin Skill',
+        category: 'Tools',
+        displayOrder: 99,
+        visible: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const droppedCollections: string[] = [];
+      const mockDb = {
+        listCollections: () => ({
+          toArray: async () => [
+            { name: 'blogposts' },
+            { name: 'services' },
+            { name: 'testimonials' },
+            { name: 'projects' },
+          ],
+        }),
+        dropCollection: async (name: string) => {
+          droppedCollections.push(name);
+          return true;
+        },
+      };
+      const originalDbDescriptor = Object.getOwnPropertyDescriptor(
+        mongoose.connection,
+        'db'
+      );
+      Object.defineProperty(mongoose.connection, 'db', {
+        value: mockDb,
+        configurable: true,
+      });
+
+      try {
+        await seedDatabase({
+          uri: 'mongodb://127.0.0.1:27017/tamjid-cleanup-test',
+        });
+      } finally {
+        if (originalDbDescriptor) {
+          Object.defineProperty(mongoose.connection, 'db', originalDbDescriptor);
+        } else {
+          Object.defineProperty(mongoose.connection, 'db', {
+            value: undefined,
+            configurable: true,
+          });
+        }
+      }
+
+      // Obsolete collections dropped safely; valid collections untouched
+      expect(droppedCollections).toEqual([
+        'blogposts',
+        'services',
+        'testimonials',
+      ]);
+
+      // 'blog' and non-canonical nav items deleted; stale seeded doc purged; admin-created skill preserved
+      expect(stores.navigationItems.has(String(blogNavId))).toBe(false);
+      expect(stores.navigationItems.has(String(customNavId))).toBe(false);
+      expect(stores.resumeDocuments.has(String(staleResumeId))).toBe(false);
+      expect(stores.skills.has(String(adminSkillId))).toBe(true);
+
+      // Even if a 'blog' nav item exists in DB directly, both service readers filter it out
+      const injectedBlogNavId = new mongoose.Types.ObjectId();
+      stores.navigationItems.set(String(injectedBlogNavId), {
+        _id: injectedBlogNavId,
+        label: 'Blog',
+        slug: 'blog',
+        displayOrder: 99,
+        visible: true,
+        isDefault: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      // Also simulate DB SiteSettings lacking skillCategories
+      for (const [key, doc] of stores.siteSettings.entries()) {
+        const clone = { ...doc };
+        delete clone.skillCategories;
+        stores.siteSettings.set(key, clone);
+      }
+
+      const publicAfter = await portfolioService.getPublicPortfolioData();
+      const adminAfter = await portfolioService.getAdminPortfolioData();
+
+      expect(
+        publicAfter.navigationItems.some(
+          (item) => (item.slug as string) === 'blog'
+        )
+      ).toBe(false);
+      expect(
+        adminAfter.navigationItems.some(
+          (item) => (item.slug as string) === 'blog'
+        )
+      ).toBe(false);
+      expect(publicAfter.siteSettings.skillCategories).toEqual([
+        ...DEFAULT_SKILL_CATEGORIES,
+      ]);
+      expect(adminAfter.siteSettings.skillCategories).toEqual([
+        ...DEFAULT_SKILL_CATEGORIES,
       ]);
     });
 

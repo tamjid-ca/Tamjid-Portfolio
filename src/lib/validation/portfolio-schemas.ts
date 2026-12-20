@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { stripMongoOperators } from '@/lib/security/sanitize';
+import { DEFAULT_SKILL_CATEGORIES } from '@/types/portfolio';
 
 export const ionIconNameSchema = z.enum([
   'chevron-down',
@@ -81,6 +82,11 @@ export const siteSettingsInputSchema = z.object({
   contactSubmitLabel: z.string().trim().min(1).max(80),
   googleScriptWebhookUrl: safeUrlOrPathSchema.optional().default(''),
   seoKeywords: z.array(z.string().trim().min(1).max(80)).max(30).default([]),
+  skillCategories: z
+    .array(z.string().trim().min(1).max(80))
+    .max(20)
+    .optional()
+    .default([...DEFAULT_SKILL_CATEGORIES]),
   ogImageUrl: safeUrlOrPathSchema.optional(),
 });
 
@@ -191,9 +197,9 @@ export const experienceInputSchema = z.object({
 export const skillInputSchema = z.object({
   name: z.string().trim().min(1).max(100),
   category: z.string().trim().min(1).max(100),
-  percentageValue: z.number().min(0).max(100),
-  percentageLabel: z.string().trim().min(1).max(20),
-  iconName: z.string().trim().max(80).optional(),
+  percentageValue: z.number().min(0).max(100).optional().default(100),
+  percentageLabel: z.string().trim().max(20).optional().default(''),
+  iconName: z.union([ionIconNameSchema, z.string().trim().max(80)]).optional(),
   logoUrl: safeUrlOrPathSchema.optional(),
   logoPublicId: z.string().trim().max(255).optional(),
   displayOrder: z.number().int().min(0).default(0),
@@ -238,10 +244,26 @@ export const projectInputSchema = z.object({
   status: publicationStatusSchema.default('published'),
 });
 
-export const resumeDocumentInputSchema = z.object({
+const noScriptTag = (val: string) =>
+  !/<\s*\/?\s*script\b/i.test(val) && !/javascript\s*:/i.test(val);
+
+export const resumeDocumentTypeSchema = z.enum([
+  'resume',
+  'cover-letter',
+  'link',
+]);
+
+export const resumeDocumentBaseSchema = z.object({
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().min(1).max(400),
-  fileUrl: safeUrlOrPathSchema,
+  documentType: resumeDocumentTypeSchema.optional().default('link'),
+  content: z
+    .string()
+    .trim()
+    .max(10000)
+    .refine(noScriptTag, 'Invalid characters in document content.')
+    .optional(),
+  fileUrl: safeUrlOrPathSchema.optional().default(''),
   filePublicId: z.string().trim().max(255).optional(),
   downloadUrl: safeUrlOrPathSchema.optional(),
   iconName: ionIconNameSchema.default('document-text-outline'),
@@ -249,8 +271,17 @@ export const resumeDocumentInputSchema = z.object({
   visible: z.boolean().default(true),
 });
 
-const noScriptTag = (val: string) =>
-  !/<\s*\/?\s*script\b/i.test(val) && !/javascript\s*:/i.test(val);
+export const resumeDocumentUpdateSchema = resumeDocumentBaseSchema.partial();
+
+export const resumeDocumentInputSchema = resumeDocumentBaseSchema.refine(
+  (data) =>
+    (typeof data.fileUrl === 'string' && data.fileUrl.trim().length > 0) ||
+    (typeof data.content === 'string' && data.content.trim().length > 0),
+  {
+    message: 'Either a file URL or document content must be provided.',
+    path: ['fileUrl'],
+  }
+);
 
 export const contactMessageInputSchema = z.object({
   fullname: z

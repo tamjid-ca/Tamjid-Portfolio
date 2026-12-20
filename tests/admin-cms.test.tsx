@@ -334,6 +334,7 @@ describe('Phase 6 — Admin CMS API & Responsive shadcn/ui', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: /^Projects$/i })
     ).toBeInTheDocument();
+    expect(container.innerHTML).not.toContain('/assets/images/project-1.jpg');
     expect(
       screen.getByRole('checkbox', { name: /Featured Project/i })
     ).toBeInTheDocument();

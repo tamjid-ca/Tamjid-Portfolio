@@ -42,6 +42,15 @@ export type PortfolioPageSlug =
   | 'resume'
   | 'contact';
 
+export const DEFAULT_SKILL_CATEGORIES: readonly string[] = [
+  'Languages and Databases',
+  'Frameworks',
+  'Tools',
+  'CS Fundamentals',
+];
+
+export type ResumeDocumentType = 'resume' | 'cover-letter' | 'link';
+
 export type PublicationStatus = 'published' | 'draft';
 export type ThemeMode = 'dark' | 'light';
 
@@ -59,6 +68,7 @@ export interface SiteSettingsDTO {
   contactSubmitLabel: string;
   googleScriptWebhookUrl?: string;
   seoKeywords: string[];
+  skillCategories?: string[];
   ogImageUrl?: string;
   ogImagePublicId?: string;
 }
@@ -168,9 +178,9 @@ export interface SkillDTO {
   id: string;
   name: string;
   category: string;
-  percentageValue: number;
-  percentageLabel: string;
-  iconName?: string;
+  percentageValue?: number;
+  percentageLabel?: string;
+  iconName?: IonIconName | string;
   logoUrl?: string;
   logoPublicId?: string;
   displayOrder: number;
@@ -214,6 +224,8 @@ export interface ResumeDocumentDTO {
   id: string;
   title: string;
   description: string;
+  documentType?: ResumeDocumentType;
+  content?: string;
   fileUrl: string;
   filePublicId?: string;
   downloadUrl?: string;

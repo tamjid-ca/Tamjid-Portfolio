@@ -15,6 +15,7 @@ import {
   projectInputSchema,
   reorderItemsInputSchema,
   resumeDocumentInputSchema,
+  resumeDocumentUpdateSchema,
   siteSettingsInputSchema,
   skillInputSchema,
   socialLinkInputSchema,
@@ -36,21 +37,23 @@ import {
   socialLinkRepository,
 } from '@/repositories';
 import { V1_PORTFOLIO_SEED_DATA } from '@/seed/v1-portfolio-data';
-import type {
-  AchievementDTO,
-  CertificationDTO,
-  EducationDTO,
-  ExperienceDTO,
-  InterestDTO,
-  MediaAssetDTO,
-  NavigationItemDTO,
-  PortfolioDataDTO,
-  ProfileDTO,
-  ProjectDTO,
-  ResumeDocumentDTO,
-  SiteSettingsDTO,
-  SkillDTO,
-  SocialLinkDTO,
+import {
+  DEFAULT_SKILL_CATEGORIES,
+  type AchievementDTO,
+  type CertificationDTO,
+  type EducationDTO,
+  type ExperienceDTO,
+  type InterestDTO,
+  type MediaAssetDTO,
+  type NavigationItemDTO,
+  type PortfolioDataDTO,
+  type PortfolioPageSlug,
+  type ProfileDTO,
+  type ProjectDTO,
+  type ResumeDocumentDTO,
+  type SiteSettingsDTO,
+  type SkillDTO,
+  type SocialLinkDTO,
 } from '@/types/portfolio';
 
 export class MediaAssetInUseError extends Error {
@@ -63,6 +66,51 @@ export class MediaAssetInUseError extends Error {
     this.name = 'MediaAssetInUseError';
     this.references = references;
   }
+}
+
+export const CANONICAL_PAGE_SLUGS = [
+  'home',
+  'about',
+  'education',
+  'experience',
+  'portfolio',
+  'skills',
+  'resume',
+  'contact',
+] as const satisfies readonly PortfolioPageSlug[];
+
+const CANONICAL_PAGE_SLUG_SET = new Set<string>(CANONICAL_PAGE_SLUGS);
+
+export function filterCanonicalNavigationItems(
+  items: NavigationItemDTO[]
+): NavigationItemDTO[] {
+  return items.filter(
+    (item) =>
+      typeof item.slug === 'string' &&
+      item.slug.trim().toLowerCase() !== 'blog' &&
+      CANONICAL_PAGE_SLUG_SET.has(item.slug)
+  );
+}
+
+function normalizeSiteSettings(
+  siteSettings: SiteSettingsDTO | null,
+  fallbackSettings: SiteSettingsDTO
+): SiteSettingsDTO {
+  if (!siteSettings) {
+    return fallbackSettings;
+  }
+
+  const skillCategories =
+    Array.isArray(siteSettings.skillCategories) &&
+    siteSettings.skillCategories.length > 0
+      ? siteSettings.skillCategories
+      : [...DEFAULT_SKILL_CATEGORIES];
+
+  return {
+    ...fallbackSettings,
+    ...siteSettings,
+    skillCategories,
+  };
 }
 
 const CANONICAL_V1_CATEGORIES = [
@@ -147,18 +195,22 @@ export const portfolioService = {
       }
 
       const fallback = cloneSeedPortfolioData();
+      const filteredNavItems = filterCanonicalNavigationItems(navigationItems);
 
       return {
-        siteSettings,
+        siteSettings: normalizeSiteSettings(
+          siteSettings,
+          fallback.siteSettings
+        ),
         profile: {
           ...fallback.profile,
           ...profile,
         },
         socialLinks,
         navigationItems:
-          navigationItems.length > 0
-            ? navigationItems
-            : fallback.navigationItems,
+          filteredNavItems.length > 0
+            ? filteredNavItems
+            : filterCanonicalNavigationItems(fallback.navigationItems),
         interests,
         education,
         certifications,
@@ -209,9 +261,10 @@ export const portfolioService = {
     ]);
 
     const fallback = cloneSeedPortfolioData();
+    const filteredNavItems = filterCanonicalNavigationItems(navigationItems);
 
     return {
-      siteSettings: siteSettings ?? fallback.siteSettings,
+      siteSettings: normalizeSiteSettings(siteSettings, fallback.siteSettings),
       profile: profile
         ? {
             ...fallback.profile,
@@ -220,7 +273,9 @@ export const portfolioService = {
         : fallback.profile,
       socialLinks,
       navigationItems:
-        navigationItems.length > 0 ? navigationItems : fallback.navigationItems,
+        filteredNavItems.length > 0
+          ? filteredNavItems
+          : filterCanonicalNavigationItems(fallback.navigationItems),
       interests,
       education,
       certifications,
@@ -519,10 +574,7 @@ export const portfolioService = {
     id: string,
     rawInput: unknown
   ): Promise<ResumeDocumentDTO | null> {
-    const validated = validateAndSanitize(
-      resumeDocumentInputSchema.partial(),
-      rawInput
-    );
+    const validated = validateAndSanitize(resumeDocumentUpdateSchema, rawInput);
     const updated = await resumeDocumentRepository.updateById(id, validated);
     revalidatePortfolioCache([PORTFOLIO_CACHE_TAGS.RESUME]);
     return updated;

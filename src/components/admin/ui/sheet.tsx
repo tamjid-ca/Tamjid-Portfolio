@@ -39,7 +39,7 @@ function SheetContent({
   side = 'left',
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
-  side?: 'left' | 'right';
+  side?: 'top' | 'right' | 'bottom' | 'left';
 }) {
   return (
     <SheetPrimitive.Portal>
@@ -47,16 +47,24 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'admin-ui fixed inset-y-0 z-50 flex h-full w-[86%] max-w-xs flex-col gap-4 bg-sidebar shadow-portfolio-3 outline-none',
-          side === 'left'
-            ? 'admin-anim-sheet-left left-0 border-r border-border'
-            : 'right-0 border-l border-border',
+          'admin-ui admin-scrollbar fixed z-50 flex flex-col gap-4 overflow-x-hidden overflow-y-auto bg-sidebar shadow-portfolio-3 outline-none',
+          side === 'left' &&
+            'admin-anim-sheet-left inset-y-0 left-0 h-full w-[86%] max-w-xs border-r border-border',
+          side === 'right' &&
+            'admin-anim-sheet-right inset-y-0 right-0 h-full w-[86%] max-w-xs border-l border-border',
+          side === 'top' &&
+            'admin-anim-sheet-top inset-x-0 top-0 h-auto max-h-[85dvh] border-b border-border',
+          side === 'bottom' &&
+            'admin-anim-sheet-bottom inset-x-0 bottom-0 h-auto max-h-[85dvh] border-t border-border',
           className
         )}
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="absolute top-4 right-4 inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+        <SheetPrimitive.Close
+          data-slot="sheet-close"
+          className="absolute top-4 right-4 z-10 inline-flex size-8 cursor-pointer items-center justify-center rounded-md bg-sidebar/90 text-muted-foreground backdrop-blur-xs transition-colors hover:bg-accent hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
           <XIcon className="size-4" />
           <span className="sr-only">Close navigation</span>
         </SheetPrimitive.Close>
@@ -70,6 +78,16 @@ function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="sheet-header"
       className={cn('flex flex-col gap-1 p-4', className)}
+      {...props}
+    />
+  );
+}
+
+function SheetFooter({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="sheet-footer"
+      className={cn('mt-auto flex flex-col gap-2 p-4', className)}
       {...props}
     />
   );
@@ -106,6 +124,7 @@ export {
   SheetClose,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,

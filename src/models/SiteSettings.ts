@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
+import { DEFAULT_SKILL_CATEGORIES } from '@/types/portfolio';
 
 export interface SiteSettingsDocument {
   _id: mongoose.Types.ObjectId;
@@ -15,6 +16,7 @@ export interface SiteSettingsDocument {
   contactSubmitLabel: string;
   googleScriptWebhookUrl?: string;
   seoKeywords: string[];
+  skillCategories?: string[];
   ogImageUrl?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -54,6 +56,10 @@ const siteSettingsSchema = new Schema<SiteSettingsDocument>(
     },
     googleScriptWebhookUrl: { type: String, trim: true, default: '' },
     seoKeywords: { type: [String], default: [] },
+    skillCategories: {
+      type: [String],
+      default: () => [...DEFAULT_SKILL_CATEGORIES],
+    },
     ogImageUrl: { type: String, trim: true },
   },
   { timestamps: true }

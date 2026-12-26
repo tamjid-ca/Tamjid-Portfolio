@@ -215,6 +215,8 @@ function attachInMemoryStoreToModel<TDoc>(model: mongoose.Model<TDoc>) {
 }
 
 describe('Phase 3 — Dynamic Public Portfolio', () => {
+  let navRecords: Map<string, StoredRecord>;
+
   beforeEach(async () => {
     vi.restoreAllMocks();
     await disconnectFromDatabase();
@@ -228,7 +230,7 @@ describe('Phase 3 — Dynamic Public Portfolio', () => {
     attachInMemoryStoreToModel(SiteSettingsModel);
     attachInMemoryStoreToModel(ProfileModel);
     attachInMemoryStoreToModel(SocialLinkModel);
-    attachInMemoryStoreToModel(NavigationItemModel);
+    navRecords = attachInMemoryStoreToModel(NavigationItemModel);
     attachInMemoryStoreToModel(InterestModel);
     attachInMemoryStoreToModel(EducationModel);
     attachInMemoryStoreToModel(CertificationModel);
@@ -291,10 +293,54 @@ describe('Phase 3 — Dynamic Public Portfolio', () => {
     expect(payload.data.projects).toHaveLength(9);
   });
 
-  it('renders server-fetched dynamic database updates across all public sections and respects draft/visibility rules', async () => {
+  it('renders server-fetched dynamic database updates across all public sections, skill categories, cover letter modal, and no-blog navigation', async () => {
+    await portfolioService.updateSiteSettings({
+      ...V1_PORTFOLIO_SEED_DATA.siteSettings,
+      skillCategories: [
+        'Tools',
+        'Frameworks',
+        'Languages and Databases',
+        'CS Fundamentals',
+      ],
+    });
+
     await portfolioService.updateProfile({
       ...V1_PORTFOLIO_SEED_DATA.profile,
       professionalTitle: 'Python & Flutter Builder',
+    });
+
+    // Simulate a legacy 'blog' navigation document directly in the DB store
+    const blogId = new mongoose.Types.ObjectId();
+    const now = new Date();
+    navRecords.set(String(blogId), {
+      _id: blogId,
+      seedKey: 'nav-blog-legacy',
+      label: 'Blog',
+      slug: 'blog',
+      displayOrder: 99,
+      visible: true,
+      isDefault: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await portfolioService.createSkill({
+      name: 'Playwright',
+      category: 'Testing & QA',
+      iconName: 'terminal-outline',
+      displayOrder: 100,
+      visible: true,
+    });
+
+    await portfolioService.createResumeDocument({
+      title: 'Project Cover Note',
+      description: 'Inline letter created from CMS.',
+      documentType: 'cover-letter',
+      content: 'Hello Hiring Team,\n\nLooking forward to collaborating.',
+      fileUrl: '',
+      iconName: 'mail-outline',
+      displayOrder: 3,
+      visible: true,
     });
 
     await portfolioService.createAchievement({
@@ -343,8 +389,9 @@ describe('Phase 3 — Dynamic Public Portfolio', () => {
     const pageElement = await HomePage();
     const { container } = render(pageElement);
 
-    // Verify dynamic profile title in Header Hero
+    // Verify dynamic profile title in Header Hero and absence of Blog nav item
     expect(screen.getByText('Python & Flutter Builder')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Blog' })).toBeNull();
 
     // Navigate to Experience tab and verify new Experience & published Achievement
     const navButtons = container.querySelectorAll('[data-nav-link]');
@@ -382,6 +429,43 @@ describe('Phase 3 — Dynamic Public Portfolio', () => {
     );
     expect(activeProjects).toHaveLength(1);
     expect(activeProjects[0]?.textContent).toBe('Flutter Weather Hub');
+
+    // Navigate to Skills tab and verify dynamic category ordering + custom category without progress bars
+    const skillsBtn = Array.from(navButtons).find(
+      (btn) => btn.textContent?.trim() === 'Skills'
+    );
+    fireEvent.click(skillsBtn!);
+
+    const skillGroupHeadings = Array.from(
+      container.querySelectorAll('.skill-groups .skill-panel h3')
+    ).map((el) => el.textContent?.trim());
+    expect(skillGroupHeadings).toEqual([
+      'Tools',
+      'Frameworks',
+      'Languages and Databases',
+      'CS Fundamentals',
+      'Testing & QA',
+    ]);
+    expect(screen.getByText('Playwright')).toBeInTheDocument();
+    expect(container.querySelectorAll('.skill-progress-fill')).toHaveLength(0);
+
+    // Navigate to Resume tab and verify inline cover letter modal preview
+    const resumeBtn = Array.from(navButtons).find(
+      (btn) => btn.textContent?.trim() === 'Resume'
+    );
+    fireEvent.click(resumeBtn!);
+
+    expect(screen.getByText('Project Cover Note')).toBeInTheDocument();
+    const previewButtons = container.querySelectorAll(
+      '[data-resume-preview-btn]'
+    );
+    fireEvent.click(previewButtons[previewButtons.length - 1]!);
+    const resumeModal = container.querySelector('[data-resume-modal]');
+    expect(resumeModal).toHaveClass('active');
+    expect(
+      resumeModal?.querySelector('[data-resume-content]')?.textContent
+    ).toContain('Looking forward to collaborating.');
+    expect(resumeModal?.querySelector('iframe')).toBeNull();
   });
 
   it('computes cache revalidation tags including portfolio-public and granular section tags', () => {

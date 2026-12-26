@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import React from 'react';
+import { ToastProvider, Toaster } from '@/components/admin/ui/toast';
+import { TooltipProvider } from '@/components/admin/ui/tooltip';
 import './admin.css';
 
 export const metadata: Metadata = {
@@ -15,5 +17,14 @@ export default function AdminRootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="admin-cms-root">{children}</div>;
+  return (
+    <div className="admin-cms-root">
+      <TooltipProvider>
+        <ToastProvider>
+          {children}
+          <Toaster />
+        </ToastProvider>
+      </TooltipProvider>
+    </div>
+  );
 }

@@ -6,7 +6,7 @@ function Card({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="card"
       className={cn(
-        'admin-gradient-card flex flex-col gap-5 rounded-2xl py-5 text-card-foreground sm:py-6',
+        'admin-gradient-card flex min-w-0 flex-col gap-5 rounded-2xl py-5 text-card-foreground sm:py-6',
         className
       )}
       {...props}
@@ -19,7 +19,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="card-header"
       className={cn(
-        'flex flex-col gap-1.5 px-5 sm:flex-row sm:items-start sm:justify-between sm:px-6',
+        '@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-5 sm:px-6 has-data-[slot=card-action]:grid-cols-[1fr_auto]',
         className
       )}
       {...props}
@@ -32,7 +32,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<'h2'>) {
     <h2
       data-slot="card-title"
       className={cn(
-        'admin-title-underline text-[17px] font-semibold capitalize leading-snug text-foreground',
+        'admin-title-underline min-w-0 text-[17px] font-semibold capitalize leading-snug text-foreground',
         className
       )}
       {...props}
@@ -44,7 +44,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<'p'>) {
   return (
     <p
       data-slot="card-description"
-      className={cn('text-[13px] text-muted-foreground', className)}
+      className={cn('min-w-0 text-[13px] text-muted-foreground', className)}
       {...props}
     />
   );
@@ -54,7 +54,10 @@ function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-action"
-      className={cn('flex shrink-0 items-center gap-2', className)}
+      className={cn(
+        'col-start-2 row-span-2 row-start-1 flex shrink-0 items-center gap-2 self-start justify-self-end',
+        className
+      )}
       {...props}
     />
   );
@@ -64,7 +67,7 @@ function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-content"
-      className={cn('px-5 sm:px-6', className)}
+      className={cn('min-w-0 px-5 sm:px-6', className)}
       {...props}
     />
   );

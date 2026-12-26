@@ -52,9 +52,12 @@
 
 /*-----------------------------------*\
   #SCOPED BASE
-  Neutralizes public reset rules (e.g. `span { display: block }`) inside the
-  admin root and inside Radix portals (tagged with `.admin-ui`). Declared
-  before the utilities so equal-specificity utilities still win.
+  Neutralizes unlayered public reset rules in `src/app/globals.css`
+  (e.g. `img, ion-icon, .ion-icon, a, button, time, span { display: block }`,
+  `button { border: none; text-align: left }`, `input, textarea { width: 100% }`,
+  and responsive `main`/`article`/`.sidebar` rules) inside `.admin-cms-root`
+  and Radix/portal layers (`.admin-ui`). Declared before `@tailwind utilities`
+  so unlayered utilities always win cleanly.
 \*-----------------------------------*/
 
 .admin-cms-root,
@@ -68,18 +71,43 @@
 .admin-cms-root {
   min-height: 100vh;
   background: var(--smoky-black);
+  overflow-x: clip;
 }
 
 :is(.admin-cms-root, .admin-ui) :where(*, ::before, ::after) {
-  border-color: var(--jet);
+  box-sizing: border-box;
+  border: 0 solid var(--jet);
 }
 
 :is(.admin-cms-root, .admin-ui) :where(span, a, time) {
   display: revert;
 }
 
+:is(.admin-cms-root, .admin-ui) :where(button) {
+  display: revert;
+  font: inherit;
+  color: inherit;
+  background-color: transparent;
+  border: 0 solid var(--jet);
+  text-align: revert;
+  overflow-wrap: normal;
+}
+
+:is(.admin-cms-root, .admin-ui) :where(input, textarea, select) {
+  font: inherit;
+  color: inherit;
+}
+
+:is(.admin-cms-root, .admin-ui) :where(input:where([type='checkbox'], [type='radio'])) {
+  display: inline-block;
+  width: auto;
+  flex-shrink: 0;
+}
+
 :is(.admin-cms-root, .admin-ui) :where(img) {
+  display: block;
   max-width: 100%;
+  height: auto;
 }
 
 :is(.admin-cms-root, .admin-ui) :where(input, textarea, select)::placeholder {
@@ -87,12 +115,88 @@
   opacity: 0.7;
 }
 
-/* Public `main` sizing rules (margins, min-width, flex at >=1250px) must not leak into the CMS. */
-.admin-cms-root main.admin-main {
+:is(.admin-cms-root, .admin-ui) :where(table) {
+  width: 100%;
+  border-collapse: collapse;
+  border-color: var(--jet);
+}
+
+:is(.admin-cms-root, .admin-ui) :where(th, td) {
+  border-color: var(--jet);
+  overflow-wrap: anywhere;
+}
+
+:is(.admin-cms-root, .admin-ui) :where([data-slot='badge']) {
+  overflow-wrap: normal;
+}
+
+/* Public `main`, `article`, and `.sidebar` rules at 580px/768px/1024px/1250px must not leak into the CMS. */
+:is(.admin-cms-root, .admin-ui) :where(main) {
   margin: 0;
   min-width: 0;
   max-width: none;
   display: block;
+}
+
+:is(.admin-cms-root, .admin-ui) :where(article) {
+  display: block;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:is(.admin-cms-root, .admin-ui) :where(.sidebar) {
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Prevent flex-item text collision or horizontal blowout in narrow mobile headers and lists (360px/390px). */
+:is(.admin-cms-root, .admin-ui) :where(header > div:first-child, header > div:first-child > div) {
+  min-width: 0;
+}
+
+:is(.admin-cms-root, .admin-ui) :where(header > div:last-child) {
+  flex-shrink: 0;
+}
+
+:is(.admin-cms-root, .admin-ui) :where(
+  [data-slot='card'],
+  [data-slot='card-header'] > div:first-child,
+  [data-slot='card-description'],
+  [data-slot='alert-description'],
+  li > div:first-child,
+  li > div:first-child > div
+) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:is(.admin-cms-root, .admin-ui) :where(li > div:first-child span.truncate) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Reserve top-right clearance inside mobile Sheet drawers so the close button never overlaps brand/header text. */
+:is(.admin-cms-root [data-slot='sheet-content'], .admin-ui[data-slot='sheet-content'])
+  :is([data-slot='sidebar-header'], > div > div:first-child > div:first-child) {
+  padding-right: 3.25rem;
+}
+
+/* Honor explicit primary highlight borders passed onto `.admin-gradient-card` containers. */
+.admin-gradient-card[class*='border-primary'] {
+  background: color-mix(in oklab, var(--orange-yellow-crayola) 50%, transparent);
 }
 
 /* Original portfolio gradient-border card (`--border-gradient-onyx` + `::before`). */
@@ -153,6 +257,11 @@
   border-radius: 3px;
 }
 
+.text-center .admin-title-underline::after {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 .admin-scrollbar::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -178,9 +287,29 @@
   to { transform: translateX(0); }
 }
 
+@keyframes admin-slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes admin-slide-in-top {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes admin-slide-in-bottom {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
 @keyframes admin-zoom-in {
   from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes admin-toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .admin-anim-fade[data-state='open'] {
@@ -191,14 +320,34 @@
   animation: admin-slide-in-left 0.25s ease;
 }
 
+.admin-anim-sheet-right[data-state='open'] {
+  animation: admin-slide-in-right 0.25s ease;
+}
+
+.admin-anim-sheet-top[data-state='open'] {
+  animation: admin-slide-in-top 0.25s ease;
+}
+
+.admin-anim-sheet-bottom[data-state='open'] {
+  animation: admin-slide-in-bottom 0.25s ease;
+}
+
 .admin-anim-dialog[data-state='open'] {
   animation: admin-zoom-in 0.2s ease;
+}
+
+.admin-anim-toast {
+  animation: admin-toast-in 0.2s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .admin-anim-fade[data-state='open'],
   .admin-anim-sheet-left[data-state='open'],
-  .admin-anim-dialog[data-state='open'] {
+  .admin-anim-sheet-right[data-state='open'],
+  .admin-anim-sheet-top[data-state='open'],
+  .admin-anim-sheet-bottom[data-state='open'],
+  .admin-anim-dialog[data-state='open'],
+  .admin-anim-toast {
     animation: none;
   }
 }
